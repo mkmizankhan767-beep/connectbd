@@ -1,7 +1,7 @@
 {
   "name": "ConnectBD",
   "short_name": "ConnectBD",
-  "start_url": "connectbd.html",
+  "start_url": "index.html",
   "display": "standalone",
   "background_color": "#18191a",
   "theme_color": "#18191a",
