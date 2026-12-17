@@ -1,0 +1,2155 @@
+<!DOCTYPE html>
+<html lang="bn"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ConnectBD</title><link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}body{background:#18191a;padding-bottom:65px;color:#fff}
+#splash{position:fixed;inset:0;background:#000;z-index:9999;transition:opacity .6s}
+#splash video{width:100%;height:100%;object-fit:cover}
+#splash p{position:absolute;bottom:30px;width:100%;text-align:center;opacity:.7}
+.btn{background:#1877F2;color:#fff;border:none;width:100%;padding:12px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:8px}
+.btn:disabled{background:#3a3b3c;color:#b0b3b8}
+.avatar{width:42px;height:42px;border-radius:50%;background:#1877F2;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;flex-shrink:0;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.user{display:flex;gap:10px;align-items:center}.post img,.post video{width:100%;border-radius:8px;margin-top:10px}
+.card{background:#242526;border-radius:10px;padding:15px;margin-bottom:12px}
+.card input{width:100%;padding:12px;margin:6px 0;background:#3a3b3c;border:none;color:#fff;border-radius:8px;outline:none}
+.actions{display:flex;justify-content:space-around;border-top:1px solid #3a3b3c;margin-top:10px;padding-top:10px;color:#b0b3b8;font-weight:bold}
+.actions span{cursor:pointer}.liked{color:#1877F2}
+.page{display:none}.active{display:block}
+.empty{text-align:center;color:#b0b3b8;padding:50px 20px;line-height:1.6}
+#authPage{position:fixed;inset:0;background:#1c1e21;z-index:100;overflow:auto}
+.fbTop{display:flex;justify-content:space-between;padding:18px;font-size:20px}.fbTop span{cursor:pointer}
+.fbTitle{font-size:32px;line-height:1.2;margin:10px 0}
+.fbText{color:#e4e6eb;font-size:17px;line-height:1.4;margin:12px 0}.fbText a{color:#4599ff}
+.fbInput{width:100%;background:transparent;border:1px solid #555;color:#fff;border-radius:14px;padding:18px 15px;font-size:17px;margin:6px 0;outline:none;color-scheme:dark}
+.fbInput::placeholder{color:#b0b3b8}
+.fbBtn{width:100%;background:#0064e0;color:#fff;border:none;padding:15px;border-radius:30px;font-size:18px;margin-top:14px;cursor:pointer}
+.fbBtn2{width:100%;background:#2d2f33;color:#fff;border:none;padding:15px;border-radius:30px;font-size:17px;margin-top:10px;cursor:pointer}
+.fbCreateBtn{width:100%;background:transparent;color:#4599ff;border:1px solid #4599ff;padding:13px;border-radius:30px;font-size:17px;cursor:pointer}
+.fbBottomAuth{position:fixed;bottom:25px;left:18px;right:18px;text-align:center}
+.fbFind{text-align:center;position:fixed;bottom:25px;width:100%;color:#4599ff}
+.genderBox{border:1px solid #555;border-radius:14px;overflow:hidden;margin:15px 0}
+.genderBox label{display:flex;justify-content:space-between;padding:18px;border-bottom:1px solid #333}
+.genderBox input{width:auto;transform:scale(1.4)}
+.fbHeader{background:#18191a;height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;position:fixed;top:0;width:100%;z-index:10}
+#headerTitle{font-size:30px;font-weight:bold;letter-spacing:-1px}
+.badge{background:#e41e3f;font-size:11px;border-radius:50%;padding:2px 6px;vertical-align:top}
+.fbMain{max-width:500px;margin:58px auto 0;padding:8px}
+.whatsMind{display:flex;align-items:center;gap:10px;padding:8px 4px}
+.whatsMind input{flex:1;background:transparent;border:1px solid #555;color:#fff;border-radius:30px;padding:13px 18px;outline:none}
+.whatsMind input::placeholder{color:#e4e6eb;font-size:17px}
+.stories{display:flex;gap:8px;overflow-x:auto;padding:12px 0}
+.story{min-width:112px;height:200px;border-radius:14px;display:flex;align-items:flex-end;padding:10px;font-weight:bold;position:relative;flex-shrink:0;background:#242526}
+.createStory{flex-direction:column;align-items:center;justify-content:flex-end}
+.storyAvatar{position:absolute;top:0;left:0;right:0;height:140px;background:#1877F2;border-radius:14px 14px 0 0;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:bold;overflow:hidden}
+.storyAvatar img{width:100%;height:100%;object-fit:cover}
+.plusBtn{width:42px;height:42px;background:#1877F2;border:4px solid #242526;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;z-index:1;margin-bottom:6px}
+.storyCard{min-width:112px;height:200px;border-radius:14px;position:relative;flex-shrink:0;overflow:hidden;cursor:pointer;background:#242526}
+.storyCard img,.storyCard video{width:100%;height:100%;object-fit:cover}
+.storyCard .storyUser{position:absolute;top:8px;left:8px;width:40px;height:40px;border-radius:50%;border:3px solid #1877F2;overflow:hidden;background:#1877F2;display:flex;align-items:center;justify-content:center;font-weight:bold}
+.storyCard .storyUser img{width:100%;height:100%;object-fit:cover}
+.storyCard .storyName{position:absolute;left:8px;right:8px;bottom:8px;font-weight:bold;font-size:14px;text-shadow:0 1px 5px #000}
+#storyViewer{position:fixed;inset:0;background:#000;z-index:600;display:none}
+#storyViewer img,#storyViewer video{width:100%;height:100%;object-fit:contain}
+.storyProgress{position:absolute;top:14px;left:12px;right:12px;display:flex;gap:5px;z-index:2}
+.storyProgress div{flex:1;height:4px;background:rgba(255,255,255,.35);border-radius:10px;overflow:hidden}
+.storyProgress div span{display:block;height:100%;width:0;background:#fff}
+.peopleBox{background:#242526;border-radius:12px;margin:8px 0;overflow:hidden}
+.peopleRow{display:flex;gap:10px;overflow-x:auto;padding:0 12px 14px}
+.peopleCard{min-width:230px;background:#18191a;border-radius:14px;overflow:hidden}
+.peopleImg{height:220px;background:linear-gradient(#1877F2,#42b883);display:flex;align-items:center;justify-content:center;font-size:80px;font-weight:bold;overflow:hidden}
+.peopleImg img{width:100%;height:100%;object-fit:cover}
+.addBtn{flex:1;background:#1877F2;color:#fff;border:none;padding:11px;border-radius:9px;font-weight:bold;cursor:pointer}
+.removeBtn{flex:1;background:#3a3b3c;color:#fff;border:none;padding:11px;border-radius:9px;font-weight:bold;cursor:pointer}
+.fbBottom{position:fixed;bottom:0;width:100%;background:#18191a;display:flex;justify-content:space-around;align-items:center;padding:11px 0;border-top:1px solid #2d2e2f;z-index:10;font-size:24px}
+.fbBottom span{cursor:pointer}
+.bottomAvatar{width:32px;height:32px;border-radius:50%;background:#1877F2;display:inline-flex;align-items:center;justify-content:center;font-size:16px;font-weight:bold;overflow:hidden}
+.bottomAvatar img{width:100%;height:100%;object-fit:cover}
+.menuProfile{background:#242526;border-radius:14px 14px 0 0;padding:16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.menuPageBtn{background:#2d2e2f;color:#e4e6eb;border-radius:0 0 14px 14px;padding:14px 16px;display:flex;gap:14px;align-items:center;font-size:18px;cursor:pointer}
+.menuGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.menuGrid div{border:1px solid #2d2e2f;border-radius:14px;padding:18px;font-size:17px;line-height:1.7;cursor:pointer}
+.seeMoreBtn{width:100%;background:#3a3b3c;color:#fff;border:none;padding:15px;border-radius:11px;font-size:17px;margin-top:16px;cursor:pointer}
+.menuList{margin-top:18px;border-top:1px solid #2d2e2f}
+.menuList p{font-size:18px;padding:17px 4px;border-bottom:1px solid #232425;cursor:pointer}
+.menuList p span{float:right}
+.cover{height:190px;background:linear-gradient(135deg,#0f2027,#1877F2,#42b883);border-radius:12px;position:relative;overflow:hidden}
+.cover img{width:100%;height:100%;object-fit:cover}
+.camBtn{position:absolute;right:14px;bottom:14px;width:42px;height:42px;background:#3a3b3c;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.profilePicWrap{position:relative;width:170px;height:170px;margin:-55px 0 0 8px}
+.profilePic{width:170px;height:170px;border-radius:50%;background:#1877F2;font-size:70px;font-weight:bold;display:flex;align-items:center;justify-content:center;border:6px solid #18191a;overflow:hidden}
+.profilePic img{width:100%;height:100%;object-fit:cover}
+.profilePicWrap .camBtn{right:2px;bottom:8px}
+.songBubble{position:absolute;top:-28px;left:8px;background:#3a3b3c;padding:14px 18px;border-radius:24px;z-index:2}
+.reelWrap{height:calc(100vh - 125px);overflow-y:auto;scroll-snap-type:y mandatory;border-radius:12px}
+.reel{height:calc(100vh - 125px);scroll-snap-align:start;position:relative;background:#000;margin-bottom:8px}
+.reel video{width:100%;height:100%;object-fit:cover}
+.reelInfo{position:absolute;left:14px;bottom:18px;text-shadow:0 1px 5px #000}
+.dashTabs{display:flex;gap:8px;overflow-x:auto;padding:10px 0}
+.dashTabs span{background:#2d2e2f;padding:11px 18px;border-radius:30px;white-space:nowrap;cursor:pointer}
+.dashTabs .on{background:#263951;color:#6cb2ff}
+.circleRow{display:flex;justify-content:space-around;text-align:center;margin:18px 0}
+.circle{width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:bold;margin:0 auto 10px}
+.statGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.statBox{background:#242526;border-radius:14px;padding:16px}
+.statBox small{color:#b0b3b8}.statBox h2{margin-top:8px}
+.up{color:#42d392;float:right;font-size:15px}
+.helpChip{display:inline-block;background:#2d2e2f;padding:13px 18px;border-radius:30px;margin:6px 4px;cursor:pointer}
+.monetizeRow{display:flex;gap:16px;align-items:center;padding:20px 4px;cursor:pointer}
+.stepRow{display:flex;gap:14px;align-items:center;background:#242526;border-radius:14px;padding:16px;margin-bottom:10px;cursor:pointer}
+.stepIcon{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.progressBar{height:12px;background:#3a3b3c;border-radius:20px;overflow:hidden;margin:12px 0}
+.progressBar div{height:100%;background:#42d392;border-radius:20px;transition:width .5s}
+.withdrawInput{width:100%;padding:14px;background:#3a3b3c;border:none;border-radius:10px;color:#fff;font-size:17px;margin-bottom:10px;outline:none}
+#postSheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:700;display:none}
+.sheetBox{position:absolute;left:0;right:0;bottom:0;max-height:88vh;overflow-y:auto;padding:10px}
+.sheetCard{background:#242526;border-radius:18px;padding:8px 18px;margin-bottom:12px}
+.sheetHandle{width:45px;height:5px;background:#555;border-radius:10px;margin:8px auto 14px}
+.sheetItem{display:flex;gap:18px;align-items:flex-start;padding:15px 0;cursor:pointer}
+.sheetItem .ic{font-size:26px;width:32px;text-align:center}
+.sheetItem b{font-size:18px}
+.sheetItem p{color:#b0b3b8;margin-top:3px;line-height:1.4}
+#createMenu{position:fixed;top:62px;right:12px;width:230px;background:#2d2e2f;border-radius:16px;z-index:800;display:none;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+#createMenu div{display:flex;gap:16px;align-items:center;padding:17px 20px;font-size:19px;cursor:pointer;border-bottom:1px solid #3a3b3c}
+#createMenu div:last-child{border-bottom:none}
+#liveScreen{position:fixed;inset:0;background:#000;z-index:650;display:none}
+#liveScreen video{width:100%;height:100%;object-fit:cover}
+.liveBadge{background:#e41e3f;color:#fff;padding:4px 12px;border-radius:8px;font-weight:bold;font-size:14px}
+.setCard{background:#242526;border-radius:18px;padding:18px;margin:12px 0}
+.setItem{display:flex;gap:16px;align-items:center;padding:16px 4px;cursor:pointer;font-size:18px}
+.setItem span{font-size:24px;width:30px;text-align:center}
+.setItem small{color:#b0b3b8;display:block;margin-top:3px;font-size:14px}
+.setHead{font-size:21px;margin:26px 4px 4px}
+.setSub{color:#b0b3b8;margin:0 4px 8px;line-height:1.5}
+.setSearch{width:100%;padding:14px 18px;background:#2d2e2f;border:none;border-radius:30px;color:#fff;outline:none;font-size:16px;margin:10px 0}
+.accCard{background:#242526;border-radius:18px;padding:6px 18px;margin:14px 0}
+.accItem{display:flex;gap:16px;align-items:center;padding:19px 0;cursor:pointer;font-size:18px;border-bottom:1px solid #2d2e2f}
+.accItem:last-child{border-bottom:none}
+.accItem span{font-size:26px;width:32px;text-align:center}
+.accItem i{margin-left:auto;font-style:normal;color:#b0b3b8;font-size:24px}
+.recBadge{background:#263951;color:#6cb2ff;padding:4px 12px;border-radius:20px;font-size:13px;display:inline-block;margin-top:6px}
+</style></head><body>
+
+<div id="splash" onclick="closeSplash()"><video id="splashVideo" src="loading.mp4" autoplay muted playsinline></video><p>Skip</p></div>
+
+<div id="authPage">
+<div class="authStep" id="step0"><div style="padding:18px;font-size:22px">✕</div>
+<div style="text-align:center;color:#b0b3b8">English (US) ⌄</div>
+<img src="icon.png" style="width:85px;height:85px;border-radius:50%;display:block;margin:50px auto 40px">
+<div style="padding:0 18px"><input id="loginMobile" class="fbInput" placeholder="Mobile number or email">
+<input id="loginPass" type="password" class="fbInput" placeholder="Password">
+<button class="fbBtn" onclick="login()">Log in</button>
+<p style="text-align:center;margin-top:22px">Forgot password?</p></div>
+<div class="fbBottomAuth"><button class="fbCreateBtn" onclick="goStep(1)">Create new account</button>
+<p style="margin-top:16px;font-size:18px">∞ ConnectBD</p></div></div>
+
+<div class="authStep" id="step1" style="display:none"><div class="fbTop"><span onclick="goStep(0)">←</span><span>🔊 [CC]</span></div>
+<img src="icon.png" style="width:140px;height:140px;border-radius:32px;display:block;margin:35px auto">
+<div style="padding:0 18px"><h1 class="fbTitle">Get started on ConnectBD with a ConnectBD Account</h1>
+<p class="fbText">A ConnectBD Account lets you access ConnectBD apps and devices, like ConnectBD, easily and securely.</p></div>
+<div class="fbBottomAuth"><button class="fbBtn" onclick="goStep(2)">Get started</button>
+<button class="fbBtn2" onclick="goStep(0)">Find my account</button></div></div>
+
+<div class="authStep" id="step2" style="display:none"><div class="fbTop"><span onclick="goStep(1)">←</span><span>🔊 [CC]</span></div>
+<div style="padding:0 18px"><h1 class="fbTitle">What's your name?</h1><p class="fbText">Enter the name you use in real life.</p>
+<div style="display:flex;gap:10px"><input id="firstName" class="fbInput" placeholder="First name"><input id="lastName" class="fbInput" placeholder="Last name"></div>
+<button class="fbBtn" onclick="nextName()">Next</button></div><p class="fbFind">Find my account</p></div>
+
+<div class="authStep" id="step3" style="display:none"><div class="fbTop"><span onclick="goStep(2)">←</span><span>🔊 [CC]</span></div>
+<div style="padding:0 18px"><h1 class="fbTitle">What's your birthday?</h1>
+<p class="fbText">Choose your date of birth. You can always make this private later. <a>Why do I need to provide my birthday?</a></p>
+<input id="birthday" type="date" class="fbInput"><button class="fbBtn" onclick="nextBirthday()">Next</button></div><p class="fbFind">Find my account</p></div>
+
+<div class="authStep" id="step4" style="display:none"><div class="fbTop"><span onclick="goStep(3)">←</span><span>🔊 [CC]</span></div>
+<div style="padding:0 18px"><h1 class="fbTitle">What's your gender?</h1><p class="fbText">You can change who sees your gender on your profile later.</p>
+<div class="genderBox"><label>Female <input type="radio" name="gender" value="Female"></label>
+<label>Male <input type="radio" name="gender" value="Male"></label>
+<label>More options <input type="radio" name="gender" value="Other"></label></div>
+<button class="fbBtn" onclick="nextGender()">Next</button></div><p class="fbFind">Find my account</p></div>
+
+<div class="authStep" id="step5" style="display:none"><div class="fbTop"><span onclick="goStep(4)">←</span><span>🔊 [CC]</span></div>
+<div style="padding:0 18px" id="mobileBox"><h1 class="fbTitle">What's your mobile number?</h1>
+<p class="fbText">Enter the mobile number where you can be contacted. No one will see this on your profile.</p>
+<input id="signupMobile" class="fbInput" placeholder="Mobile number">
+<p class="fbText" style="font-size:14px">You may receive WhatsApp and SMS notifications from us. <a>Learn more</a></p>
+<button class="fbBtn" onclick="nextMobile()">Next</button><button class="fbBtn2" onclick="toggleEmail(true)">Sign up with email</button></div>
+<div style="padding:0 18px;display:none" id="emailBox"><h1 class="fbTitle">What's your email?</h1>
+<p class="fbText">Enter the email where you can be contacted. No one will see this on your profile.</p>
+<input id="signupEmail" class="fbInput" placeholder="Email">
+<p class="fbText" style="font-size:14px">You'll also receive emails from us and can opt out anytime. <a>Learn more</a></p>
+<button class="fbBtn" onclick="nextMobile()">Next</button><button class="fbBtn2" onclick="toggleEmail(false)">Sign up with mobile number</button></div>
+<p class="fbFind">Find my account</p></div>
+
+<div class="authStep" id="step6" style="display:none"><div class="fbTop"><span onclick="goStep(5)">←</span><span>🔊 [CC]</span></div>
+<div style="padding:0 18px"><h1 class="fbTitle">Create a password</h1>
+<p class="fbText">Create a password with at least 6 letters or numbers. It should be something others can't guess.</p>
+<input id="signupPass" type="password" class="fbInput" placeholder="Password">
+<label style="display:block;margin:14px 0"><input type="checkbox" checked style="width:auto"> Remember login info. <a style="color:#4599ff">Learn more</a></label>
+<button class="fbBtn" onclick="nextPassword()">Next</button></div><p class="fbFind">Find my account</p></div>
+
+<div class="authStep" id="step7" style="display:none"><div class="fbTop"><span onclick="goStep(6)">←</span><span>🔊 [CC]</span></div>
+<div style="padding:0 18px"><h1 class="fbTitle">Agree to ConnectBD's terms and policies</h1>
+<p class="fbText">People who use our service may have uploaded your contact information to ConnectBD. <a>Learn more</a></p>
+<p class="fbText">By tapping <b>I agree</b>, you agree to create an account and to ConnectBD's <a>Terms</a>, <a>Privacy Policy</a> and <a>Cookies Policy</a>.</p>
+<button class="fbBtn" onclick="finishSignup()">I agree</button></div><p class="fbFind">Find my account</p></div>
+</div>
+
+<div id="app" style="display:none">
+<div class="fbHeader"><div id="headerTitle">ConnectBD</div>
+<div style="font-size:26px"><span style="cursor:pointer" onclick="toggleCreateMenu(event)">+</span> &nbsp; <span style="cursor:pointer" onclick="openSearch()">🔍</span> &nbsp; <span onclick="openMessenger()">💬</span></div></div>
+<div id="createMenu">
+<div onclick="createAction('reel')"><span>🎬</span> Reel</div>
+<div onclick="createAction('post')"><span>🖋️</span> Post</div>
+<div onclick="createAction('story')"><span>+</span> Story</div>
+<div onclick="createAction('live')"><span>📹</span> Live</div>
+<div onclick="createAction('note')"><span>?🗞️</span> Note</div>
+</div>
+<input type="file" id="reelInput" accept="video/*" style="display:none" onchange="uploadReel(this)">
+<div id="liveScreen">
+<video id="liveVideo" autoplay playsinline muted></video>
+<div style="position:absolute;top:20px;left:14px;right:14px;display:flex;align-items:center;gap:10px">
+<span class="liveBadge">🔴 LIVE</span>
+<b id="liveTitle" style="flex:1;text-shadow:0 1px 5px #000"></b>
+<span style="font-size:30px;cursor:pointer" onclick="endLive()">✕</span></div>
+<div id="liveComments" style="position:absolute;left:14px;right:90px;bottom:95px;max-height:40vh;overflow-y:auto;text-shadow:0 1px 5px #000"></div>
+<div style="position:absolute;left:14px;right:14px;bottom:25px;display:flex;gap:8px">
+<input id="liveCommentInput" placeholder="কমেন্ট লেখো..." onkeydown="if(event.key==='Enter')sendLiveComment()"
+style="flex:1;padding:13px 16px;background:rgba(0,0,0,.5);border:1px solid #555;border-radius:30px;color:#fff;outline:none">
+<button onclick="sendLiveComment()" style="background:#1877F2;color:#fff;border:none;padding:0 20px;border-radius:30px;font-weight:bold">➤</button>
+</div></div>
+
+<div class="fbMain">
+<div id="warningBanner" style="display:none;background:#e41e3f;border-radius:12px;padding:15px;margin:8px;line-height:1.6"></div>
+
+<div id="home" class="page">
+<div class="whatsMind"><div class="avatar" id="myAvatar" onclick="showPage('profile')">C</div>
+<input id="postText" placeholder="What's on your mind?">
+<span style="font-size:28px;cursor:pointer" onclick="postImg.click()">🟰</span></div>
+<input type="file" id="postImg" accept="image/*,video/*" style="display:none">
+<button class="btn" onclick="addPost()">পোস্ট করো</button>
+<div class="stories" id="stories"></div>
+<input type="file" id="storyInput" accept="image/*,video/*" style="display:none" onchange="uploadStory(this)">
+<div id="storyViewer">
+<div class="storyProgress" id="storyProgress"></div>
+<div style="position:absolute;top:28px;left:14px;right:14px;display:flex;align-items:center;gap:10px;z-index:2">
+<div class="avatar" id="storyViewerAvatar">C</div>
+<div style="flex:1"><b id="storyViewerName"></b>
+<br><small id="storyViewerTime" style="color:#b0b3b8"></small></div>
+<span id="storyDeleteBtn" style="font-size:24px;cursor:pointer;display:none" onclick="deleteStory()">🗑️</span>
+<span style="font-size:30px;cursor:pointer" onclick="closeStory()">✕</span></div>
+<div id="storyMediaBox" style="width:100%;height:100%"></div>
+<div style="position:absolute;left:0;top:0;width:35%;height:100%" onclick="prevStory()"></div>
+<div style="position:absolute;right:0;top:0;width:35%;height:100%" onclick="nextStory()"></div>
+</div>
+<div id="liveBox"></div><div id="peopleBox"></div><div id="feed"></div>
+</div>
+
+<div id="search" class="page">
+<div style="display:flex;align-items:center;gap:10px;padding:8px 2px">
+<span style="font-size:26px;cursor:pointer" onclick="showPage('home')">←</span>
+<input id="searchInput" placeholder="🔍 ইউজারের নাম লেখো..." oninput="renderSearch()"
+style="flex:1;padding:14px 18px;background:#242526;border:none;border-radius:30px;color:#fff;outline:none;font-size:16px">
+</div>
+<p style="color:#b0b3b8;margin:10px 4px">নাম লিখলেই সেই ইউজার চলে আসবে। ফ্রেন্ড রিকোয়েস্ট পাঠাও অথবা সরাসরি মেসেজ করো।</p>
+<div id="searchResults"></div>
+</div>
+
+<div id="friends" class="page"><h2 style="margin:10px 4px">People on ConnectBD</h2><div id="allUsers"></div></div>
+<div id="reels" class="page"><div class="reelWrap" id="reelWrap"></div></div>
+
+<div id="profile" class="page">
+<div class="cover" id="coverBox"><span class="camBtn" onclick="coverInput.click()">📷</span></div>
+<input type="file" id="coverInput" accept="image/*" style="display:none" onchange="uploadPhoto(this,'coverPhoto')">
+<div class="profilePicWrap"><div class="songBubble">Share a song...</div>
+<div class="profilePic" id="profileAvatar">C</div>
+<span class="camBtn" onclick="profileInput.click()">📷</span></div>
+<input type="file" id="profileInput" accept="image/*" style="display:none" onchange="uploadPhoto(this,'profilePhoto')">
+<h1 id="profileName" style="margin:14px 4px 6px;font-size:32px"></h1>
+<p style="margin:0 4px;color:#e4e6eb"><b id="followersCount">0</b> followers • <b id="followingCount">0</b> following</p>
+<p id="profileInfo" style="margin:10px 4px;color:#b0b3b8;line-height:1.7"></p>
+<div style="display:flex;gap:10px;margin:14px 0">
+<button class="btn" style="margin:0;flex:1.2" onclick="openDashboard()">📊 Dashboard</button>
+<button class="btn" style="margin:0;flex:1;background:#3a3b3c" onclick="storyInput.click()">⊕ Add to story</button>
+<button class="btn" style="margin:0;flex:.45;background:#3a3b3c" onclick="openSettings()">•••</button></div>
+<div class="card"><div style="display:flex;justify-content:space-between"><h2>Weekly progress</h2><span>✕</span></div>
+<p style="color:#b0b3b8;margin:8px 0 16px">Complete steps this week to help you reach your goals.</p>
+<p style="font-size:18px">📝 &nbsp;Create 10 new public posts</p>
+<p style="color:#b0b3b8;margin:6px 0 16px 38px" id="weeklyPosts">0/10 complete</p>
+<p style="font-size:18px">🧭 &nbsp;Explore the Professional mode guide</p>
+<button class="seeMoreBtn" onclick="openDashboard()">See all</button></div>
+<h2 style="margin:16px 4px">Your posts</h2><div id="myPosts"></div>
+</div>
+
+<div id="noti" class="page"><h2 style="margin:10px 4px">Notifications</h2><div id="notiList"></div></div>
+
+<div id="chat" class="page">
+<div id="messengerList">
+<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 4px">
+<h1 style="font-size:30px">Chats</h1><span style="font-size:24px">✏️</span></div>
+<input id="chatSearch" placeholder="🔍 Search Messenger" oninput="renderMessengerList()"
+style="width:100%;padding:13px 16px;background:#242526;border:none;border-radius:30px;color:#fff;outline:none;margin-bottom:14px">
+<div id="friendChatList"></div></div>
+<div id="conversation" style="display:none">
+<div style="display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #2d2e2f">
+<span style="font-size:26px;cursor:pointer" onclick="backToChats()">←</span>
+<div class="avatar" id="chatAvatar">C</div>
+<div style="flex:1"><b id="chatName"></b><br><small style="color:#42b883">● Active now</small></div>
+<span style="font-size:24px;cursor:pointer" onclick="startCall(false)">📞</span>
+<span style="font-size:26px;cursor:pointer" onclick="startCall(true)">🎥</span></div>
+<div id="chatBox" style="height:calc(100vh - 245px);overflow-y:auto;padding:14px 4px"></div>
+<div style="display:flex;align-items:center;gap:8px;padding:8px 2px">
+<span style="font-size:28px;color:#1877F2;cursor:pointer" onclick="chatMedia.click()">⊕</span>
+<span style="font-size:26px;cursor:pointer" onclick="chatMedia.click()">🖼️</span>
+<input type="file" id="chatMedia" accept="image/*,video/*" style="display:none" onchange="sendChatMedia(this)">
+<input id="chatInput" placeholder="Aa" onkeydown="if(event.key==='Enter')sendMsg()"
+style="flex:1;padding:13px 16px;background:#242526;border:none;border-radius:30px;color:#fff;outline:none">
+<span style="font-size:28px;color:#1877F2;cursor:pointer" onclick="sendMsg()">➤</span></div></div>
+<div id="callScreen" style="display:none;position:fixed;inset:0;background:#000;z-index:500">
+<video id="remoteVideo" autoplay playsinline style="width:100%;height:100%;object-fit:cover"></video>
+<video id="localVideo" autoplay playsinline muted
+style="position:absolute;right:14px;top:70px;width:110px;height:160px;object-fit:cover;border-radius:14px;border:2px solid #fff"></video>
+<div style="position:absolute;top:25px;width:100%;text-align:center">
+<h2 id="callName"></h2><p id="callStatus" style="color:#b0b3b8;margin-top:6px">Calling...</p></div>
+<div id="incomingBtns" style="position:absolute;bottom:45px;width:100%;display:none;justify-content:center;gap:45px">
+<button onclick="rejectCall()" style="width:68px;height:68px;border-radius:50%;border:none;background:#e41e3f;font-size:30px">📞</button>
+<button onclick="acceptCall()" style="width:68px;height:68px;border-radius:50%;border:none;background:#42b883;font-size:30px">📞</button></div>
+<div id="ongoingBtns" style="position:absolute;bottom:45px;width:100%;display:flex;justify-content:center;gap:25px">
+<button onclick="toggleMute()" style="width:60px;height:60px;border-radius:50%;border:none;background:#3a3b3c;font-size:25px">🎤</button>
+<button onclick="endCall()" style="width:68px;height:68px;border-radius:50%;border:none;background:#e41e3f;font-size:30px">📞</button>
+<button onclick="toggleCamera()" style="width:60px;height:60px;border-radius:50%;border:none;background:#3a3b3c;font-size:25px">🎥</button></div>
+</div></div>
+
+<div id="menu" class="page">
+<div class="menuProfile" onclick="showPage('profile')">
+<div class="user"><div class="avatar" id="menuAvatar">C</div><b id="menuName" style="font-size:19px"></b></div>
+<span style="background:#3a3b3c;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center">⌄</span></div>
+<div class="menuPageBtn" onclick="showPage('createPage')">
+<span style="background:#4e4f50;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px">+</span>
+Create ConnectBD Page</div>
+<h3 style="margin:20px 0 12px">Your shortcuts</h3>
+<div class="menuGrid">
+<div onclick="showPage('friends')">👥<br>Friends</div>
+<div onclick="openDashboard()">📊<br>Creator Dashboard</div>
+<div onclick="openMemories()">🕐<br>Memories</div>
+<div onclick="openSaved()">🔖<br>Saved</div>
+<div onclick="showPage('groups')">👥<br>Groups</div>
+<div onclick="showPage('reels')">🎬<br>Reels</div>
+<div onclick="showPage('marketplace')">🏪<br>Marketplace</div>
+<div onclick="openSearch()">🔍<br>Find friends</div></div>
+<button class="seeMoreBtn" onclick="toggleSeeMore(this)">See more</button>
+<div id="seeMoreBox" style="display:none"><div class="menuGrid">
+<div onclick="showPage('noti')">🔔<br>Notifications</div>
+<div onclick="openMessenger()">💬<br>Messenger</div>
+<div onclick="showPage('profile')">👤<br>Profile</div>
+<div onclick="showPage('home')">🏠<br>Home</div></div></div>
+<div class="menuList">
+<p onclick="toggleMenuList('helpBox',this)">❓ &nbsp;Help and support <span>⌄</span></p>
+<div id="helpBox" style="display:none">
+<p style="padding-left:45px" onclick="openHelpCentre()">🛟 &nbsp;Help Centre</p>
+<p style="padding-left:45px" onclick="reportProblem()">⚠️ &nbsp;Report a problem</p></div>
+<p onclick="openSettings()">⚙️ &nbsp;Settings and privacy <span>›</span></p>
+<p onclick="toggleMenuList('subBox',this)">💲 &nbsp;Subscriptions <span>⌃</span></p>
+<div id="subBox">
+<p style="padding-left:45px" onclick="openSubscription('ConnectBD Plus')">💎 &nbsp;ConnectBD Plus</p>
+<p style="padding-left:45px" onclick="openSubscription('ConnectBD One')">① &nbsp;ConnectBD One</p></div>
+<p onclick="toggleMenuList('alsoBox',this)">▦ &nbsp;Also from ConnectBD <span>⌃</span></p>
+<div id="alsoBox">
+<p style="padding-left:45px" onclick="openEdits()">🎬 &nbsp;Edits</p>
+<p style="padding-left:45px" onclick="openThreads()">🧵 &nbsp;Threads</p>
+<p style="padding-left:45px" onclick="openInstagram()">📷 &nbsp;Instagram</p>
+<p style="padding-left:45px" onclick="openMessenger()">💬 &nbsp;Messenger</p>
+<p style="padding-left:45px" onclick="window.open('https://wa.me/8801905721090','_blank')">🟢 &nbsp;WhatsApp</p></div>
+</div>
+<button class="seeMoreBtn" onclick="enableNotifications()">🔔 নোটিফিকেশন চালু করো</button>
+<button class="seeMoreBtn" onclick="logout()">Log out</button><br><br>
+</div>
+
+<div id="dashboard" class="page">
+<div style="display:flex;align-items:center;justify-content:space-between">
+<span style="font-size:30px;cursor:pointer" onclick="showPage('menu')">‹</span>
+<h2>Creator Dashboard</h2><span style="font-size:24px;cursor:pointer" onclick="openSearch()">🔍</span></div>
+<div id="dashboardBox"></div></div>
+
+<div id="monetize" class="page">
+<div style="display:flex;align-items:center;justify-content:space-between">
+<span style="font-size:30px;cursor:pointer" onclick="openDashboard()">‹</span>
+<h2>Monetize</h2><span style="font-size:28px">+</span></div>
+<div class="dashTabs"><span class="on">Ways to earn</span>
+<span onclick="document.getElementById('monetizeSteps').scrollIntoView()">Where to start</span></div>
+<div id="monetizeBox"></div></div>
+
+<div id="memories" class="page"><h2 style="margin:10px 4px">Memories</h2><div id="memoriesBox"></div></div>
+<div id="saved" class="page"><h2 style="margin:10px 4px">Saved</h2><div id="savedBox"></div></div>
+<div id="groups" class="page"><h2 style="margin:10px 4px">Groups</h2>
+<div class="card"><input id="groupName" placeholder="Group এর নাম">
+<button class="btn" onclick="createGroup()">Create Group</button></div><div id="groupsBox"></div></div>
+<div id="marketplace" class="page"><h2 style="margin:10px 4px">Marketplace</h2>
+<div class="card"><input id="productName" placeholder="কি বিক্রি করবা?">
+<input id="productPrice" placeholder="দাম (টাকা)">
+<button class="btn" onclick="createProduct()">Sell / পোস্ট করো</button></div><div id="productsBox"></div></div>
+<div id="createPage" class="page"><h2 style="margin:10px 4px">Create ConnectBD Page</h2>
+<div class="card"><input id="pageName" placeholder="Page এর নাম">
+<button class="btn" onclick="createFbPage()">Create Page</button></div><div id="pagesBox"></div></div>
+
+<div id="help" class="page">
+<div id="supportAdminList" style="display:none">
+<h2 style="margin:10px 4px">🛟 Help Centre</h2>
+<p style="color:#b0b3b8;margin:0 4px 14px">যারা সমস্যার কথা বলছে, তাদের লিস্ট। নামে চাপ দিয়ে উত্তর দাও।</p>
+<div id="supportUserList"></div></div>
+<div id="supportChat">
+<div style="display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #2d2e2f">
+<span id="supportBack" style="font-size:26px;cursor:pointer;display:none" onclick="backToSupportList()">←</span>
+<div class="avatar" style="background:#42b883">🛟</div>
+<div style="flex:1"><b id="supportTitle">ConnectBD Help Centre</b>
+<br><small style="color:#42b883">● সাধারণত তাড়াতাড়ি উত্তর দেওয়া হয়</small></div></div>
+<div id="supportContactBtns" style="display:flex;gap:8px;padding:12px 2px">
+<a href="tel:01905721090" style="flex:1;text-align:center;background:#1877F2;color:#fff;padding:13px;border-radius:11px;text-decoration:none;font-weight:bold">📞 কল করো</a>
+<a href="https://wa.me/8801905721090?text=আসসালামু%20আলাইকুম,%20ConnectBD%20তে%20আমার%20একটা%20সমস্যা%20হইছে" target="_blank" style="flex:1;text-align:center;background:#25D366;color:#000;padding:13px;border-radius:11px;text-decoration:none;font-weight:bold">🟢 WhatsApp</a>
+</div>
+<p style="color:#b0b3b8;font-size:14px;padding:0 2px 4px">অথবা নিচে সরাসরি মেসেজ লিখে পাঠাও 👇</p>
+<div id="supportBox" style="height:calc(100vh - 350px);overflow-y:auto;padding:14px 4px"></div>
+<div style="display:flex;align-items:center;gap:8px;padding:8px 2px">
+<span style="font-size:26px;cursor:pointer" onclick="supportMedia.click()">🖼️</span>
+<input type="file" id="supportMedia" accept="image/*,video/*" style="display:none" onchange="sendSupportMedia(this)">
+<input id="supportInput" placeholder="তোমার সমস্যাটা লেখো..."
+onkeydown="if(event.key==='Enter')sendSupportMsg()"
+style="flex:1;padding:13px 16px;background:#242526;border:none;border-radius:30px;color:#fff;outline:none">
+<span style="font-size:28px;color:#1877F2;cursor:pointer" onclick="sendSupportMsg()">➤</span></div>
+</div></div>
+
+<div id="settings" class="page">
+<div style="display:flex;align-items:center;gap:14px;padding:8px 2px">
+<span style="font-size:28px;cursor:pointer" onclick="showPage('menu')">‹</span>
+<h2 style="flex:1;text-align:center">Settings & privacy</h2>
+<span style="font-size:24px;cursor:pointer" onclick="document.getElementById('setSearchInput').focus()">🔍</span></div>
+<input id="setSearchInput" class="setSearch" placeholder="Search settings" oninput="filterSettings()">
+
+<div class="setCard" onclick="openAccount()" style="cursor:pointer">
+<p style="font-size:20px">∞ ConnectBD</p>
+<h3 style="margin:8px 0">ConnectBD Account</h3>
+<p style="color:#b0b3b8;line-height:1.5">Manage your account settings and cross-profile experiences across ConnectBD technologies.</p>
+<div class="setItem"><span>🪪</span>Personal details</div>
+<div class="setItem"><span>🛡️</span>Password and security</div>
+<div class="setItem"><span>📣</span>Ad preferences</div>
+<div class="setItem"><span>✔️</span>Verification</div>
+<p style="color:#4599ff;margin-top:10px">See more in ConnectBD Account settings</p>
+</div>
+
+<h3 class="setHead">Subscriptions</h3>
+<div class="setItem" onclick="openSubscription('ConnectBD One')"><span>①</span>ConnectBD One</div>
+<div class="setItem" onclick="openSubscription('ConnectBD Plus')"><span>💎</span>ConnectBD Plus</div>
+
+<h3 class="setHead">Tools and resources</h3>
+<p class="setSub">Our tools help you control and manage your privacy.</p>
+<div class="setItem" onclick="settingAction('privacyCheckup')"><span>🔒</span>Privacy Checkup</div>
+<div class="setItem" onclick="settingAction('family')"><span>👨‍👩‍👧</span>Family Center</div>
+<div class="setItem" onclick="settingAction('audience')"><span>⚙️</span>Default audience settings</div>
+
+<h3 class="setHead">Preferences</h3>
+<p class="setSub">Customize your experience on ConnectBD.</p>
+<div class="setItem" onclick="settingAction('contentPref')"><span>🎛️</span>Content preferences</div>
+<div class="setItem" onclick="settingAction('reactionPref')"><span>👍</span>Reaction preferences</div>
+<div class="setItem" onclick="enableNotifications()"><span>🔔</span>Notifications</div>
+<div class="setItem" onclick="settingAction('accessibility')"><span>♿</span>Accessibility</div>
+<div class="setItem" onclick="settingAction('tabbar')"><span>📌</span>Tab bar</div>
+<div class="setItem" onclick="settingAction('language')"><span>🌐</span>Language and region</div>
+<div class="setItem" onclick="settingAction('media')"><span>▶️</span>Media</div>
+<div class="setItem" onclick="settingAction('time')"><span>🕐</span>Time management</div>
+<div class="setItem" onclick="settingAction('browser')"><span>🌍</span>Browser</div>
+<div class="setItem" onclick="settingAction('darkmode')"><span>🌙</span><div>Dark mode<small id="darkLabel"></small></div></div>
+<div class="setItem" onclick="openDashboard()"><span>📊</span>Dashboards</div>
+<div class="setItem" onclick="settingAction('cameraRoll')"><span>📷</span>Camera roll sharing suggestions</div>
+<div class="setItem" onclick="openMonetize()"><span>📣</span>Ads in content you create</div>
+
+<h3 class="setHead">Audience and visibility</h3>
+<p class="setSub">Control who can see what you share on ConnectBD.</p>
+<div class="setItem" onclick="settingAction('profileLock')"><span>🛡️</span><div>Profile locking<small id="lockLabel"></small></div></div>
+<div class="setItem" onclick="showPage('profile')"><span>👤</span>Profile details</div>
+<div class="setItem" onclick="openDashboard()"><span>⭐</span>Professional mode</div>
+<div class="setItem" onclick="settingAction('findMe')"><span>👥</span>How people find and contact you</div>
+<div class="setItem" onclick="showPage('profile')"><span>📝</span>Posts</div>
+<div class="setItem" onclick="showPage('home')"><span>⊕</span>Stories</div>
+<div class="setItem" onclick="showPage('createPage')"><span>🚩</span>Pages</div>
+<div class="setItem" onclick="showPage('reels')"><span>🎬</span>Reels</div>
+<div class="setItem" onclick="settingAction('followers')"><span>👤+</span>Followers and public content</div>
+<div class="setItem" onclick="settingAction('tagging')"><span>🏷️</span>Profile and tagging</div>
+<div class="setItem" onclick="settingAction('blocking')"><span>🚫</span>Blocking</div>
+<div class="setItem" onclick="settingAction('activeStatus')"><span>🟢</span><div>Active status<small id="activeLabel"></small></div></div>
+
+<h3 class="setHead">Your activity</h3>
+<p class="setSub">Review your activity and content you're tagged in.</p>
+<div class="setItem" onclick="openMemories()"><span>📋</span>Activity log</div>
+<div class="setItem" onclick="settingAction('device')"><span>📱</span>Device permissions</div>
+<div class="setItem" onclick="settingAction('apps')"><span>📦</span>Apps and websites</div>
+<div class="setItem" onclick="openMonetize()"><span>💼</span>Business integrations</div>
+<div class="setItem" onclick="settingAction('myInfo')"><span>❓</span>Learn how to manage your information</div>
+<div class="setItem" onclick="window.open('https://wa.me/8801905721090','_blank')"><span>🟢</span>WhatsApp</div>
+
+<h3 class="setHead">Community Standards and legal policies</h3>
+<div class="setItem" onclick="settingAction('terms')"><span>📄</span>Terms of Service</div>
+<div class="setItem" onclick="settingAction('privacyPolicy')"><span>🔒</span>Privacy Policy</div>
+<div class="setItem" onclick="settingAction('cookies')"><span>🍪</span>Cookies policy</div>
+<div class="setItem" onclick="settingAction('standards')"><span>🤝</span>Community Standards</div>
+<div class="setItem" onclick="settingAction('about')"><span>∞</span>About</div>
+<button class="seeMoreBtn" onclick="logout()">Log out</button><br><br>
+</div>
+
+<div id="account" class="page">
+<div style="display:flex;align-items:center;padding:8px 2px">
+<span style="font-size:26px;cursor:pointer;background:#242526;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center" onclick="openSettings()">✕</span>
+<p style="flex:1;text-align:center;font-size:20px">∞ ConnectBD</p><span style="width:42px"></span></div>
+<h1 style="text-align:center;margin:16px 0 8px">ConnectBD Account</h1>
+<p style="text-align:center;color:#b0b3b8;line-height:1.6">Control how your account works across ConnectBD apps and devices. <span style="color:#4599ff;cursor:pointer" onclick="settingAction('about')">Learn more</span></p>
+
+<div class="accCard" onclick="accountAction('profile')" style="cursor:pointer">
+<div class="accItem"><span style="color:#4599ff">∞</span>
+<div style="flex:1"><b id="accMobile"></b><br><small style="color:#b0b3b8">1 profile</small></div>
+<div class="avatar" id="accAvatar">C</div><i>›</i></div>
+</div>
+
+<div class="accCard">
+<div class="accItem" onclick="accountAction('security')"><span>🛡️</span>
+<div>Login and security<br><span class="recBadge" id="securityBadge">2 recommended actions</span></div><i>›</i></div>
+<div class="accItem" onclick="accountAction('cross')"><span>👥</span>Cross-profile experiences<i>›</i></div>
+<div class="accItem" onclick="accountAction('info')"><span>🪪</span>Your information and permissions<i>›</i></div>
+<div class="accItem" onclick="accountAction('ads')"><span>📣</span>Ad preferences<i>›</i></div>
+<div class="accItem" onclick="accountAction('pay')"><span>💳</span>ConnectBD Pay<i>›</i></div>
+<div class="accItem" onclick="openSubscription('ConnectBD Plus')"><span>💲</span>Subscriptions<i>›</i></div>
+<div class="accItem" onclick="openInstagram()"><span>🖼️</span>Your media gallery<i>›</i></div>
+</div>
+
+<div class="accCard">
+<div class="accItem" onclick="accountAction('manage')"><span>⚙️</span>Manage account<i>›</i></div>
+</div>
+<br>
+</div>
+
+<div id="subscription" class="page"><div id="subscriptionBox"></div></div>
+<div id="threads" class="page"><h2 style="margin:10px 4px">🧵 Threads</h2><div id="threadsBox"></div></div>
+<div id="instagram" class="page"><h2 style="margin:10px 4px">📷 Instagram</h2><div id="instagramBox"></div></div>
+
+</div>
+
+<div id="postSheet" onclick="if(event.target===this)closePostSheet()">
+<div class="sheetBox">
+<div class="sheetCard">
+<div class="sheetHandle"></div>
+<div class="sheetItem" onclick="sheetAction('pin')"><span class="ic">📌</span><div><b id="pinLabel">Pin post</b></div></div>
+<div class="sheetItem" onclick="sheetAction('save')"><span class="ic">🔖</span><div><b>Save post</b><p>Add this to your saved items.</p></div></div>
+<div class="sheetItem" onclick="sheetAction('edit')"><span class="ic">✏️</span><div><b>Edit post</b></div></div>
+<div class="sheetItem" onclick="sheetAction('product')"><span class="ic">🔗</span><div><b>Manage product link</b><p>Add, update or remove an affiliate product link.</p></div></div>
+<div class="sheetItem" onclick="sheetAction('commentWho')"><span class="ic">💬</span><div><b>Who can comment on your post?</b><p id="commentWhoLabel"></p></div></div>
+<div class="sheetItem" onclick="sheetAction('privacy')"><span class="ic">🌎</span><div><b>Edit Privacy</b><p id="privacyLabel"></p></div></div>
+<div class="sheetItem" onclick="sheetAction('archive')"><span class="ic">🗄️</span><div><b id="archiveLabel">Move to archive</b></div></div>
+<div class="sheetItem" onclick="sheetAction('trash')"><span class="ic">🗑️</span><div><b>Move to trash</b><p>Items in your trash are deleted after 30 days.</p></div></div>
+<div class="sheetItem" onclick="sheetAction('ai')"><span class="ic">🤖</span><div><b>AI content</b><p id="aiLabel"></p></div></div>
+<div class="sheetItem" onclick="sheetAction('notiOff')"><span class="ic">🔕</span><div><b id="notiLabel">Turn off notifications for this post</b></div></div>
+<div class="sheetItem" onclick="sheetAction('copy')"><span class="ic">📋</span><div><b>Copy link</b></div></div>
+</div>
+<div class="sheetCard">
+<div class="sheetItem" onclick="sheetAction('partner')"><span class="ic">🤝</span><div><b>Share partnership ad code</b></div></div>
+<div class="sheetItem" onclick="sheetAction('ad')"><span class="ic">📣</span><div><b>Create ad</b><p id="adLabel"></p></div></div>
+</div>
+</div></div>
+
+<div class="fbBottom">
+<span onclick="showPage('home')">🏠</span>
+<span onclick="showPage('reels')">🎬</span>
+<span onclick="showPage('friends')">👥</span>
+<span onclick="showPage('profile')"><span class="bottomAvatar" id="bottomAvatar">C</span></span>
+<span onclick="showPage('noti')">🔔<sup class="badge" id="notiBadge" style="display:none">0</sup></span>
+<span onclick="showPage('menu')" style="font-size:28px">☰</span>
+</div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const ADMIN_MOBILE="01905721090";
+const firebaseConfig={apiKey:"AIzaSyDVcqJvbejMbIi01eOpSEqQ9PWx5CBvdF0",authDomain:"connectbd-b0875.firebaseapp.com",databaseURL:"https://connectbd-b0875-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"connectbd-b0875",storageBucket:"connectbd-b0875.firebasestorage.app",messagingSenderId:"951908126129",appId:"1:951908126129:web:fade732f0f85cf71dd0190",measurementId:"G-GNHXB2WD98"};
+firebase.initializeApp(firebaseConfig);const db=firebase.database();
+
+let splashClosed=false;
+function closeSplash(){if(splashClosed)return;splashClosed=true;let s=document.getElementById('splash');s.style.opacity='0';setTimeout(()=>s.style.display='none',600)}
+if(sessionStorage.getItem('splashSeen')){document.getElementById('splash').style.display='none';splashClosed=true}
+else{sessionStorage.setItem('splashSeen','yes');document.getElementById('splashVideo').onended=closeSplash;setTimeout(closeSplash,7000)}
+
+let user=JSON.parse(localStorage.getItem('cbd_user')||'null');
+let allPosts=[],allStories=[],allUsersData={},myRequests={},sentRequests={},signupData={};
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function avatarHTML(u){return u&&u.profilePhoto?`<img src="${u.profilePhoto}">`:esc((u&&u.name?u.name:'C')[0])}
+function goStep(n){document.querySelectorAll('.authStep').forEach(s=>s.style.display='none');document.getElementById('step'+n).style.display='block'}
+function toggleEmail(e){mobileBox.style.display=e?'none':'block';emailBox.style.display=e?'block':'none'}
+function nextName(){let f=firstName.value.trim(),l=lastName.value.trim();if(!f)return alert('First name দাও');signupData.name=(f+' '+l).trim();goStep(3)}
+function nextBirthday(){if(!birthday.value)return alert('Birthday দাও');signupData.birthday=birthday.value;goStep(4)}
+function nextGender(){let g=document.querySelector('input[name="gender"]:checked');if(!g)return alert('Gender সিলেক্ট করো');signupData.gender=g.value;goStep(5)}
+function nextMobile(){let m=signupMobile.value.trim(),e=signupEmail.value.trim();if(!m&&!e)return alert('Mobile number বা Email দাও');signupData.mobile=m||e;goStep(6)}
+function nextPassword(){if(signupPass.value.length<6)return alert('Password কমপক্ষে 6 অক্ষরের দাও');signupData.password=signupPass.value;goStep(7)}
+function userKey(m){return m.replace(/\./g,'_dot_').replace(/@/g,'_at_')}
+async function finishSignup(){
+ let name=signupData.name.trim(),mobile=signupData.mobile.trim();
+ try{
+  let snap=await db.ref('users/'+userKey(mobile)).once('value');
+  if(snap.exists()){alert('❌ এই নম্বর দিয়ে ইতিমধ্যে অ্যাকাউন্ট আছে! Log in করো।');goStep(5);return}
+  let nameSnap=await db.ref('users').orderByChild('nameLower').equalTo(name.toLowerCase()).once('value');
+  if(nameSnap.exists()){alert('❌ এই নামে ইতিমধ্যে অ্যাকাউন্ট আছে! অন্য নাম দাও।');goStep(2);return}
+  signupData.nameLower=name.toLowerCase();signupData.createdAt=new Date().toISOString();
+  await db.ref('users/'+userKey(mobile)).set(signupData);
+  user=signupData;localStorage.setItem('cbd_user',JSON.stringify(user));
+  alert('ConnectBD অ্যাকাউন্ট তৈরি হয়ে গেছে! 🎉');startApp();
+ }catch(e){alert('সমস্যা: '+e.message)}
+}
+async function login(){
+ let m=loginMobile.value.trim(),p=loginPass.value;
+ if(!m)return alert('Mobile number or email দাও');
+ try{
+  let snap=await db.ref('users/'+userKey(m)).once('value');
+  if(!snap.exists()){alert('❌ এই নম্বরে অ্যাকাউন্ট নাই! আগে Create new account করো।');return}
+  let found=snap.val();if(found.password!==p){alert('❌ Password ভুল!');return}
+  if(found.banned){alert('🚫 তোমার অ্যাকাউন্ট Ban করা হইছে।');return}
+  user=found;localStorage.setItem('cbd_user',JSON.stringify(user));startApp();
+ }catch(e){alert('সমস্যা: '+e.message)}
+}
+function logout(){localStorage.removeItem('cbd_user');localStorage.removeItem('cbd_lastPage');location.reload()}
+function showBanned(){
+ document.body.innerHTML='<div style="text-align:center;padding:90px 25px"><div style="font-size:70px">🚫</div><h1 style="margin:18px 0">তোমার অ্যাকাউন্ট বন্ধ করা হইছে</h1><p style="color:#b0b3b8;line-height:1.7">ConnectBD এর নিয়ম ভাঙার কারণে তোমার অ্যাকাউন্ট Ban করা হইছে।<br><br>যোগাযোগ: 01905721090</p></div>';
+}
+function startApp(){
+ if(!user)return;
+ if(user.banned){showBanned();return}
+ authPage.style.display='none';app.style.display='block';
+ refreshMyUI();listenData();listenCalls();listenMessagesForNoti();
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ updateNotiBadge();
+ let last=localStorage.getItem('cbd_lastPage')||'home';
+ if(last==='chat')openMessenger();
+ else if(last==='dashboard')openDashboard();
+ else if(last==='monetize')openMonetize();
+ else if(last==='help')openHelpCentre();
+ else if(last==='search')openSearch();
+ else if(last==='settings')openSettings();
+ else if(last==='account')openAccount();
+ else showPage(last);
+}
+function refreshMyUI(){
+ profileName.innerText=user.name;menuName.innerText=user.name;
+ myAvatar.innerHTML=avatarHTML(user);profileAvatar.innerHTML=avatarHTML(user);
+ menuAvatar.innerHTML=avatarHTML(user);bottomAvatar.innerHTML=avatarHTML(user);
+ coverBox.innerHTML=(user.coverPhoto?`<img src="${user.coverPhoto}">`:'')+'<span class="camBtn" onclick="coverInput.click()">📷</span>';
+ profileInfo.innerHTML=[user.gender?'👤 '+esc(user.gender):'',user.birthday?'🎂 '+esc(user.birthday):'',user.mobile?'📱 '+esc(user.mobile):'',user.subscription?'💎 '+esc(user.subscription):'',user.monetizationActive?'💰 Monetization Active':'','📍 বাংলাদেশ'].filter(Boolean).join('<br>');
+ document.querySelector('.songBubble').innerText=user.note?('💭 '+user.note):'Share a song...';
+ checkWarning();
+}
+function listenData(){
+ db.ref('users').on('value',s=>{allUsersData=s.val()||{};
+  if(allUsersData[userKey(user.mobile)]){
+   user={...user,...allUsersData[userKey(user.mobile)]};
+   localStorage.setItem('cbd_user',JSON.stringify(user));
+   if(user.banned){showBanned();return}
+   refreshMyUI();
+  }
+  renderUsers();renderPeople();updateCounts();renderFeed();renderMyPosts();renderReels();renderStories();renderMessengerList();
+ });
+ db.ref('posts').on('value',s=>{
+  let v=s.val()||{};allPosts=Object.keys(v).map(id=>({id,...v[id]})).sort((a,b)=>b.time-a.time);
+  renderFeed();renderMyPosts();renderReels();renderStories();checkNewActivity();
+ });
+ db.ref('stories').on('value',s=>{
+  let v=s.val()||{};
+  let dayAgo=Date.now()-24*60*60*1000;
+  allStories=Object.keys(v).map(id=>({id,...v[id]}))
+   .filter(st=>st.time>dayAgo)
+   .sort((a,b)=>b.time-a.time);
+  renderStories();
+ });
+ db.ref('lives').on('value',s=>{
+  let list=Object.entries(s.val()||{})
+   .map(([id,l])=>({id,...l}))
+   .filter(l=>l.status==='live'&&Date.now()-l.time<3*60*60*1000);
+  liveBox.innerHTML=list.map(l=>`
+   <div class="card" style="border:1px solid #e41e3f">
+    <div class="user"><div class="avatar">${avatarHTML(allUsersData[userKey(l.mobile)]||{name:l.name})}</div>
+    <div style="flex:1"><b>${esc(l.name)}</b> <span class="liveBadge">🔴 LIVE</span>
+    <br><small style="color:#b0b3b8">${esc(l.title||'লাইভে আছে')}</small></div></div>
+    <button class="btn" style="background:#e41e3f" onclick="joinLive('${l.id}')">🔴 লাইভ দেখো</button>
+   </div>`).join('');
+ });
+ db.ref('requests/'+userKey(user.mobile)).on('value',s=>{
+  myRequests=s.val()||{};renderNoti();updateCounts();renderMessengerList();checkNewActivity();
+ });
+ db.ref('sentRequests/'+userKey(user.mobile)).on('value',s=>{
+  sentRequests=s.val()||{};renderUsers();renderPeople();updateCounts();renderMessengerList();
+ });
+}
+function updateCounts(){
+ followersCount.innerText=Object.values(myRequests).filter(r=>r.status==='accepted').length;
+ followingCount.innerText=Object.values(sentRequests).filter(r=>r.status==='accepted').length;
+ updateNotiBadge();
+}
+function showPage(id){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ localStorage.setItem('cbd_lastPage',id);
+ headerTitle.innerText=id==='menu'?'Menu':id==='profile'?user.name:'ConnectBD';
+ headerTitle.style.fontSize=(id==='menu'||id==='profile')?'24px':'30px';
+ if(id==='groups')loadGroups();
+ if(id==='marketplace')loadProducts();
+ if(id==='createPage')loadPages();
+ if(id==='noti')renderNoti();
+ window.scrollTo(0,0);
+}
+function postHTML(p){
+ let author=allUsersData[userKey(p.mobile)]||{name:p.name};
+ let liked=p.likes&&p.likes[userKey(user.mobile)];
+ let likeCount=p.likes?Object.keys(p.likes).length:0;
+ let comments=p.comments?Object.entries(p.comments):[];
+ let isMine=p.mobile===user.mobile;
+ return `<div class="card post">
+ <div class="user"><div class="avatar">${avatarHTML(author)}</div>
+ <div style="flex:1"><b>${esc(p.name)}</b><br><small style="color:#b0b3b8">${new Date(p.time).toLocaleString()} • 🌎${p.edited?' • Edited':''}</small></div>
+ ${isMine?`<span style="font-size:24px;cursor:pointer;padding:4px 8px" onclick="postMenu('${p.id}')">•••</span>`:''}
+ </div>
+ ${p.text?`<p style="margin-top:10px">${esc(p.text)}</p>`:''}
+ ${p.pinned?`<p style="color:#4599ff;margin-top:8px">📌 Pinned post</p>`:''}
+ ${p.isAd?`<p style="color:#f5c542;margin-top:8px">📣 Sponsored</p>`:''}
+ ${p.aiContent?`<p style="color:#b0b3b8;margin-top:8px">🤖 AI content</p>`:''}
+ ${p.productLink?`<p style="margin-top:8px">🔗 <a href="${esc(p.productLink)}" target="_blank" style="color:#4599ff">${esc(p.productLink)}</a></p>`:''}
+ ${p.media&&p.type==='image'?`<img src="${p.media}">`:''}
+ ${p.media&&p.type==='video'?`<video src="${p.media}" controls playsinline onplay="addView('${p.id}')"></video>`:''}
+ <div style="margin-top:8px;color:#b0b3b8">👍 ${likeCount} &nbsp; 💬 ${comments.length} ${p.type==='video'?'&nbsp; 👁️ '+(p.views||0)+' views':''}</div>
+ <div class="actions"><span class="${liked?'liked':''}" onclick="likePost('${p.id}')">👍 লাইক</span>
+ <span onclick="commentPost('${p.id}')">💬 কমেন্ট</span>
+ <span onclick="savePost('${p.id}')">🔖 Save</span>
+ ${!isMine?`<span onclick="reportPost('${p.id}')">⚠️ Report</span>`:''}</div>
+ ${comments.map(([cid,c])=>`
+ <div style="background:#3a3b3c;padding:8px 12px;border-radius:12px;margin-top:6px">
+  <b>${esc(c.name)}:</b> ${esc(c.text)}${c.edited?' <small style="color:#b0b3b8">(Edited)</small>':''}
+  ${c.mobile===user.mobile?`<div style="margin-top:6px">
+   <span style="color:#4599ff;cursor:pointer;font-size:14px" onclick="editComment('${p.id}','${cid}')">✏️ Edit</span>
+   &nbsp;&nbsp;
+   <span style="color:#e41e3f;cursor:pointer;font-size:14px" onclick="deleteComment('${p.id}','${cid}')">🗑️ Delete</span>
+  </div>`:''}
+ </div>`).join('')}
+ </div>`;
+}
+function visiblePosts(){
+ return allPosts.filter(p=>
+  !p.archived&&!p.trashed&&
+  !(p.privacy==='onlyMe'&&p.mobile!==user.mobile)
+ ).sort((a,b)=>((b.isAd?2:0)+(b.pinned&&b.mobile===user.mobile?1:0))
+              -((a.isAd?2:0)+(a.pinned&&a.mobile===user.mobile?1:0))
+              ||b.time-a.time);
+}
+function renderFeed(){
+ let list=visiblePosts();
+ feed.innerHTML=list.length?list.map(postHTML).join(''):`<div class="empty">এখনো কোনো পোস্ট নাই।<br>প্রথম পোস্টটা তুমিই করো।</div>`;
+}
+function renderMyPosts(){
+ let mine=allPosts.filter(p=>p.mobile===user.mobile&&!p.trashed)
+  .sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||b.time-a.time);
+ weeklyPosts.innerText=Math.min(mine.length,10)+'/10 complete';
+ myPosts.innerHTML=mine.length?mine.map(postHTML).join(''):`<div class="empty">তুমি এখনো কিছু পোস্ট করো নাই।<br>পোস্ট করলে সব এখানে দেখা যাবে।</div>`;
+}
+function renderStories(){
+ if(!document.getElementById('stories'))return;
+ let html=`<div class="story createStory" onclick="storyInput.click()">
+ <div class="storyAvatar">${avatarHTML(user)}</div><div class="plusBtn">+</div><p>Create story</p></div>`;
+ html+=allStories.map((st,i)=>{
+  let author=allUsersData[userKey(st.mobile)]||{name:st.name};
+  return `<div class="storyCard" onclick="openStory(${i})">
+   ${st.type==='video'
+     ?`<video src="${st.media}" muted playsinline></video>`
+     :`<img src="${st.media}">`}
+   <div class="storyUser">${avatarHTML(author)}</div>
+   <div class="storyName">${st.mobile===user.mobile?'Your story':esc(st.name)}</div>
+  </div>`;
+ }).join('');
+ stories.innerHTML=html;
+}
+function uploadStory(input){
+ let f=input.files[0];if(!f)return;
+ if(f.size>8*1024*1024)return alert('ফাইলটা বেশি বড়। 8 MB এর ছোট ছবি/ভিডিও দাও।');
+ let r=new FileReader();
+ r.onload=async e=>{
+  await db.ref('stories').push({
+   name:user.name,mobile:user.mobile,media:e.target.result,
+   type:f.type.startsWith('video')?'video':'image',time:Date.now()
+  });
+  alert('স্টোরি দেওয়া হয়ে গেছে ✅\n২৪ ঘণ্টা থাকবে।');
+  showPage('home');
+ };
+ r.readAsDataURL(f);input.value='';
+}
+let currentStoryIndex=0,storyTimer=null;
+function openStory(index){
+ currentStoryIndex=index;
+ storyViewer.style.display='block';
+ showStory();
+}
+function showStory(){
+ clearTimeout(storyTimer);
+ let st=allStories[currentStoryIndex];
+ if(!st){closeStory();return}
+ let author=allUsersData[userKey(st.mobile)]||{name:st.name};
+ storyViewerAvatar.innerHTML=avatarHTML(author);
+ storyViewerName.innerText=st.name;
+ let mins=Math.floor((Date.now()-st.time)/60000);
+ storyViewerTime.innerText=mins<1?'এইমাত্র':mins<60?mins+' মিনিট আগে':Math.floor(mins/60)+' ঘণ্টা আগে';
+ storyDeleteBtn.style.display=st.mobile===user.mobile?'block':'none';
+ storyProgress.innerHTML=allStories.map((s,i)=>
+  `<div><span style="width:${i<currentStoryIndex?100:0}%"></span></div>`).join('');
+ let bar=storyProgress.children[currentStoryIndex].firstChild;
+ if(st.type==='video'){
+  storyMediaBox.innerHTML=`<video src="${st.media}" autoplay playsinline onended="nextStory()"></video>`;
+  let v=storyMediaBox.querySelector('video');
+  v.ontimeupdate=()=>{if(v.duration)bar.style.width=(v.currentTime/v.duration*100)+'%'};
+ }else{
+  storyMediaBox.innerHTML=`<img src="${st.media}">`;
+  bar.style.transition='width 5s linear';
+  requestAnimationFrame(()=>bar.style.width='100%');
+  storyTimer=setTimeout(nextStory,5000);
+ }
+}
+function nextStory(){
+ if(currentStoryIndex<allStories.length-1){currentStoryIndex++;showStory()}
+ else closeStory();
+}
+function prevStory(){
+ if(currentStoryIndex>0){currentStoryIndex--;showStory()}
+ else showStory();
+}
+function closeStory(){
+ clearTimeout(storyTimer);
+ storyViewer.style.display='none';
+ storyMediaBox.innerHTML='';
+}
+async function deleteStory(){
+ let st=allStories[currentStoryIndex];
+ if(!st||st.mobile!==user.mobile)return;
+ if(!confirm('তোমার এই স্টোরিটা Delete করবা?'))return;
+ await db.ref('stories/'+st.id).remove();
+ closeStory();
+ alert('স্টোরি Delete হয়ে গেছে 🗑️');
+}
+function openSearch(){
+ showPage('search');
+ renderSearch();
+ setTimeout(()=>searchInput.focus(),300);
+}
+function renderSearch(){
+ let q=searchInput.value.trim().toLowerCase();
+ let list=otherUsers().filter(u=>!q||u.name.toLowerCase().includes(q));
+ searchResults.innerHTML=list.length?list.map(u=>`
+ <div class="card"><div class="user">
+ <div class="avatar" style="width:58px;height:58px;font-size:24px">${avatarHTML(u)}</div>
+ <div><b style="font-size:18px">${esc(u.name)}</b>
+ <br><small style="color:#b0b3b8">${esc(u.gender||'ConnectBD User')}${u.monetizationActive?' • 💰 Monetized':''}</small></div></div>
+ <div style="display:flex;gap:8px;margin-top:12px">
+ ${requestBtn(u)}
+ <button class="removeBtn" onclick="openChat('${esc(u.mobile)}')">💬 Message</button>
+ </div></div>`).join(''):
+ `<div class="empty">🔍 "${esc(searchInput.value)}" নামে কোনো ইউজার পাওয়া যায় নাই।<br>নামের বানান ঠিক করে আবার লেখো।</div>`;
+}
+let sheetPostId=null;
+function postMenu(postId){
+ let p=allPosts.find(x=>x.id===postId);
+ if(!p||p.mobile!==user.mobile)return;
+ sheetPostId=postId;
+ pinLabel.innerText=p.pinned?'Unpin post':'Pin post';
+ archiveLabel.innerText=p.archived?'Move back from archive':'Move to archive';
+ notiLabel.innerText=p.notificationsOff?'Turn on notifications for this post':'Turn off notifications for this post';
+ commentWhoLabel.innerText='এখন: '+(p.commentWho==='friends'?'Friends only':p.commentWho==='nobody'?'Nobody':'Everyone');
+ privacyLabel.innerText='এখন: '+(p.privacy==='onlyMe'?'🔒 Only me':'🌎 Public');
+ aiLabel.innerText=p.aiContent?'লেবেল দেওয়া আছে ✅':'লেবেল দেওয়া নাই';
+ adLabel.innerText=p.isAd?'বিজ্ঞাপন চলছে ✅':'পোস্টটা সবার উপরে যাবে';
+ postSheet.style.display='block';
+}
+function closePostSheet(){postSheet.style.display='none';sheetPostId=null}
+async function sheetAction(action){
+ let p=allPosts.find(x=>x.id===sheetPostId);
+ if(!p)return closePostSheet();
+ let id=p.id,isMine=p.mobile===user.mobile;
+ let needOwner=['pin','edit','product','commentWho','privacy','archive','trash','ai','notiOff','ad'];
+ if(needOwner.includes(action)&&!isMine){
+  closePostSheet();
+  return alert('এটা শুধু পোস্টের মালিক করতে পারবে।');
+ }
+ closePostSheet();
+ if(action==='pin'){
+  await db.ref('posts/'+id+'/pinned').set(!p.pinned);
+  alert(p.pinned?'Pin উঠে গেছে':'📌 পোস্ট Pin হয়ে গেছে, প্রোফাইলে সবার উপরে থাকবে');
+ }
+ else if(action==='save')savePost(id);
+ else if(action==='edit')editPost(id);
+ else if(action==='product'){
+  let link=prompt('Product link দাও। মুছতে চাইলে খালি রেখে OK চাপ দাও:',p.productLink||'https://');
+  if(link===null)return;
+  await db.ref('posts/'+id+'/productLink').set(link.trim());
+  alert(link.trim()?'🔗 Product link যোগ হয়ে গেছে':'Product link মুছে গেছে');
+ }
+ else if(action==='commentWho'){
+  let c=prompt('কারা কমেন্ট করতে পারবে?\n\n1 = 🌎 Everyone\n2 = 👥 Friends only\n3 = 🔕 Nobody\n\nসংখ্যাটা লেখো:');
+  let val=c==='2'?'friends':c==='3'?'nobody':c==='1'?'everyone':null;
+  if(!val)return;
+  await db.ref('posts/'+id+'/commentWho').set(val);
+  alert('✅ এখন থেকে কমেন্ট করতে পারবে: '+(val==='friends'?'শুধু বন্ধুরা':val==='nobody'?'কেউ না':'সবাই'));
+ }
+ else if(action==='privacy'){
+  let c=prompt('পোস্টটা কারা দেখবে?\n\n1 = 🌎 Public (সবাই)\n2 = 🔒 Only me (শুধু আমি)\n\nসংখ্যাটা লেখো:');
+  if(c!=='1'&&c!=='2')return;
+  await db.ref('posts/'+id+'/privacy').set(c==='2'?'onlyMe':'public');
+  alert(c==='2'?'🔒 এখন শুধু তুমি দেখতে পারবা':'🌎 এখন সবাই দেখতে পারবে');
+ }
+ else if(action==='archive'){
+  await db.ref('posts/'+id+'/archived').set(!p.archived);
+  alert(p.archived?'পোস্ট ফিরে আসছে ✅':'🗄️ Archive এ চলে গেছে, ফিডে আর দেখা যাবে না। প্রোফাইলে থাকবে।');
+ }
+ else if(action==='trash'){
+  if(!confirm('পোস্টটা Trash এ পাঠাবা? ফিড আর প্রোফাইল থেকে মুছে যাবে।'))return;
+  await db.ref('posts/'+id).update({trashed:true,trashedAt:Date.now()});
+  alert('🗑️ Trash এ চলে গেছে');
+ }
+ else if(action==='ai'){
+  await db.ref('posts/'+id+'/aiContent').set(!p.aiContent);
+  alert(p.aiContent?'AI লেবেল উঠে গেছে':'🤖 AI content লেবেল বসে গেছে');
+ }
+ else if(action==='notiOff'){
+  await db.ref('posts/'+id+'/notificationsOff').set(!p.notificationsOff);
+  alert(p.notificationsOff?'🔔 এই পোস্টের নোটিফিকেশন চালু হইছে':'🔕 এই পোস্টের নোটিফিকেশন বন্ধ হইছে');
+ }
+ else if(action==='copy'){
+  let link=location.href.split('#')[0]+'#post-'+id;
+  try{await navigator.clipboard.writeText(link);alert('📋 লিংক কপি হয়ে গেছে:\n'+link)}
+  catch(e){prompt('লিংকটা কপি করো:',link)}
+ }
+ else if(action==='partner'){
+  let code='CBD-'+user.mobile.slice(-6)+'-'+id.slice(-6).toUpperCase();
+  try{await navigator.clipboard.writeText(code);alert('🤝 তোমার Partnership ad code কপি হয়ে গেছে:\n'+code)}
+  catch(e){prompt('তোমার কোড:',code)}
+ }
+ else if(action==='ad'){
+  if(!user.monetizationActive)return alert('আগে Monetization Active করো, তারপর বিজ্ঞাপন দেওয়া যাবে।\nMenu → Creator Dashboard → Monetize');
+  await db.ref('posts/'+id+'/isAd').set(!p.isAd);
+  alert(p.isAd?'বিজ্ঞাপন বন্ধ হইছে':'📣 বিজ্ঞাপন চালু হইছে, পোস্টটা ফিডে সবার উপরে যাবে');
+ }
+}
+async function editPost(postId){
+ let post=allPosts.find(p=>p.id===postId);
+ if(!post)return;
+ let newText=prompt('পোস্টটা ঠিক করে লেখো:',post.text||'');
+ if(newText===null)return;
+ if(hasBadWord(newText)){checkBadWords(newText,'পোস্ট Edit');return}
+ await db.ref('posts/'+postId).update({text:newText.trim(),edited:true});
+ alert('পোস্ট Edit হয়ে গেছে ✅');
+}
+async function deletePost(postId){
+ if(!confirm('এই পোস্টটা পার্মানেন্ট Delete করবা?\nলাইক, কমেন্ট, ভিউ সব মুছে যাবে।'))return;
+ await db.ref('posts/'+postId).remove();
+ alert('পোস্ট Delete হয়ে গেছে 🗑️');
+}
+async function editComment(postId,commentId){
+ let post=allPosts.find(p=>p.id===postId);
+ if(!post||!post.comments||!post.comments[commentId])return;
+ let newText=prompt('কমেন্টটা ঠিক করে লেখো:',post.comments[commentId].text);
+ if(newText===null||!newText.trim())return;
+ if(hasBadWord(newText)){checkBadWords(newText,'কমেন্ট Edit');return}
+ await db.ref('posts/'+postId+'/comments/'+commentId)
+  .update({text:newText.trim(),edited:true});
+ alert('কমেন্ট Edit হয়ে গেছে ✅');
+}
+async function deleteComment(postId,commentId){
+ if(!confirm('এই কমেন্টটা পার্মানেন্ট Delete করবা?'))return;
+ await db.ref('posts/'+postId+'/comments/'+commentId).remove();
+ alert('কমেন্ট Delete হয়ে গেছে 🗑️');
+}
+function otherUsers(){return Object.values(allUsersData).filter(u=>u.mobile!==user.mobile&&!u.banned)}
+function requestBtn(u){
+ let k=userKey(u.mobile);
+ if(sentRequests[k]&&sentRequests[k].status==='pending')return `<button class="addBtn" disabled>Request sent</button>`;
+ if(sentRequests[k]&&sentRequests[k].status==='accepted')return `<button class="addBtn" disabled>✅ Connected</button>`;
+ return `<button class="addBtn" onclick="sendRequest('${esc(u.mobile)}')">👤+ Add friend</button>`;
+}
+function renderPeople(){
+ let others=otherUsers();if(!others.length){peopleBox.innerHTML='';return}
+ peopleBox.innerHTML=`<div class="peopleBox">
+ <div style="display:flex;justify-content:space-between;padding:12px"><b>👥 People you may know</b><span>••• ✕</span></div>
+ <div class="peopleRow">${others.map(u=>`
+ <div class="peopleCard"><div class="peopleImg">${avatarHTML(u)}</div>
+ <div style="padding:12px"><b>${esc(u.name)}</b>
+ <p style="color:#b0b3b8;font-size:14px">${esc(u.gender||'ConnectBD User')}</p>
+ <div style="display:flex;gap:8px;margin-top:10px">${requestBtn(u)}
+ <button class="removeBtn" onclick="this.closest('.peopleCard').remove()">Remove</button></div></div></div>`).join('')}
+ </div></div>`;
+}
+function renderUsers(){
+ let others=otherUsers();
+ allUsers.innerHTML=others.length?others.map(u=>`
+ <div class="card"><div class="user"><div class="avatar" style="width:58px;height:58px;font-size:24px">${avatarHTML(u)}</div>
+ <div><b style="font-size:18px">${esc(u.name)}</b><br><small style="color:#b0b3b8">${esc(u.gender||'')} ${u.birthday?'• 🎂 '+esc(u.birthday):''}</small></div></div>
+ <div style="display:flex;gap:8px;margin-top:12px">${requestBtn(u)}
+ <button class="removeBtn" onclick="openChat('${esc(u.mobile)}')">💬 Message</button></div></div>`).join(''):
+ `<div class="empty">এখনো অন্য কেউ অ্যাকাউন্ট করে নাই।<br>বন্ধুদের অ্যাকাউন্ট করতে বলো, সবাই এখানে আসবে।</div>`;
+}
+async function sendRequest(mobile){
+ let to=allUsersData[userKey(mobile)];if(!to)return;
+ let data={fromMobile:user.mobile,fromName:user.name,toMobile:mobile,toName:to.name,status:'pending',time:Date.now()};
+ await db.ref('requests/'+userKey(mobile)+'/'+userKey(user.mobile)).set(data);
+ await db.ref('sentRequests/'+userKey(user.mobile)+'/'+userKey(mobile)).set(data);
+ alert(to.name+' এর কাছে কানেক্ট হওয়ার রিকোয়েস্ট চলে গেছে ✅');
+}
+function renderNoti(){
+ let savedNotis=JSON.parse(localStorage.getItem('cbd_notis')||'[]');
+ let notiHTML=savedNotis.map(n=>`<div class="card"><b>${esc(n.title)}</b>
+ <p style="color:#b0b3b8;margin-top:5px">${esc(n.body)}</p>
+ <small style="color:#b0b3b8">${new Date(n.time).toLocaleString()}</small></div>`).join('');
+ let list=Object.values(myRequests).sort((a,b)=>b.time-a.time);
+ let requestHTML=list.map(r=>{
+  let from=allUsersData[userKey(r.fromMobile)]||{name:r.fromName};
+  return `<div class="card"><div class="user"><div class="avatar">${avatarHTML(from)}</div>
+  <div><b>${esc(r.fromName)}</b><br><small style="color:#b0b3b8">তোমার সাথে কানেক্ট হতে চায়</small></div></div>
+  ${r.status==='pending'?`<div style="display:flex;gap:8px;margin-top:12px">
+  <button class="addBtn" onclick="answerRequest('${esc(r.fromMobile)}','accepted')">Confirm</button>
+  <button class="removeBtn" onclick="answerRequest('${esc(r.fromMobile)}','rejected')">Delete</button></div>`
+  :`<p style="margin-top:10px;color:#42b883">${r.status==='accepted'?'✅ Connected':'❌ Deleted'}</p>`}
+  </div>`}).join('');
+ notiList.innerHTML=(notiHTML+requestHTML)||
+ `<div class="empty">কোনো নোটিফিকেশন নাই।<br>লাইক, কমেন্ট, রিকোয়েস্ট আসলে এখানে দেখা যাবে।</div>`;
+}
+async function answerRequest(fromMobile,status){
+ await db.ref('requests/'+userKey(user.mobile)+'/'+userKey(fromMobile)+'/status').set(status);
+ await db.ref('sentRequests/'+userKey(fromMobile)+'/'+userKey(user.mobile)+'/status').set(status);
+}
+function renderReels(){
+ let videos=allPosts.filter(p=>p.type==='video'&&p.media&&!p.archived&&!p.trashed);
+ reelWrap.innerHTML=videos.length?videos.map(p=>`
+ <div class="reel"><video src="${p.media}" controls playsinline loop onplay="addView('${p.id}')"></video>
+ <div class="reelInfo"><b>${esc(p.name)}</b><p>${esc(p.text||'')}</p>
+ <small>👁️ ${p.views||0} views</small></div></div>`).join(''):
+ `<div class="empty" style="padding-top:180px">এখনো কোনো ভিডিও আপলোড হয় নাই।<br>হোম থেকে ভিডিও পোস্ট করলে এখানে স্ক্রল করে দেখা যাবে।</div>`;
+}
+function addPost(){
+ let t=postText.value.trim(),f=postImg.files[0];
+ if(hasBadWord(t)){checkBadWords(t,'পোস্ট');return}
+ if(!t&&!f)return alert('কিছু লেখো অথবা ছবি/ভিডিও বাছাই করো');
+ if(f&&f.size>8*1024*1024)return alert('ফাইলটা বেশি বড়। 8 MB এর ছোট ছবি/ভিডিও দাও।');
+ let save=(media,type)=>{
+  db.ref('posts').push({name:user.name,mobile:user.mobile,text:t,media:media||'',type:type||'text',
+   privacy:user.defaultAudience==='onlyMe'?'onlyMe':'public',views:0,time:Date.now()});
+  postText.value='';postImg.value='';
+ };
+ if(f){let r=new FileReader();r.onload=e=>save(e.target.result,f.type.startsWith('video')?'video':'image');r.readAsDataURL(f)}
+ else save('','text');
+}
+function uploadPhoto(input,field){
+ let f=input.files[0];if(!f)return;
+ if(f.size>3*1024*1024)return alert('ছবিটা বেশি বড়। 3 MB এর ছোট ছবি দাও।');
+ let r=new FileReader();
+ r.onload=async e=>{
+  await db.ref('users/'+userKey(user.mobile)+'/'+field).set(e.target.result);
+  user[field]=e.target.result;localStorage.setItem('cbd_user',JSON.stringify(user));refreshMyUI();
+  alert('ছবি আপলোড হয়ে গেছে ✅');
+ };
+ r.readAsDataURL(f);
+}
+async function likePost(id){
+ let ref=db.ref('posts/'+id+'/likes/'+userKey(user.mobile));
+ let snap=await ref.once('value');
+ if(snap.exists())await ref.remove();else await ref.set(true);
+}
+function commentPost(id){
+ let post=allPosts.find(p=>p.id===id);
+ if(post&&post.mobile!==user.mobile){
+  if(post.commentWho==='nobody')return alert('এই পোস্টে কমেন্ট বন্ধ করা আছে 🔕');
+  if(post.commentWho==='friends'){
+   let isFriend=myFriends().some(f=>f.mobile===post.mobile);
+   if(!isFriend)return alert('শুধু বন্ধুরা এই পোস্টে কমেন্ট করতে পারবে 👥');
+  }
+ }
+ let c=prompt('কমেন্ট লেখো:');if(!c)return;
+ if(hasBadWord(c)){checkBadWords(c,'কমেন্ট');return}
+ db.ref('posts/'+id+'/comments').push({name:user.name,mobile:user.mobile,text:c,time:Date.now()});
+}
+async function addView(postId){
+ let post=allPosts.find(p=>p.id===postId);
+ if(!post||post.mobile===user.mobile)return;
+ let today=new Date().toISOString().slice(0,10);
+ let viewerKey=userKey(user.mobile)+'_'+today;
+ let ref=db.ref('posts/'+postId+'/viewers/'+viewerKey);
+ let snap=await ref.once('value');
+ if(snap.exists())return;
+ await ref.set(true);
+ await db.ref('posts/'+postId+'/views').transaction(v=>(v||0)+1);
+}
+function earningsData(){
+ let mine=allPosts.filter(p=>p.mobile===user.mobile&&p.type==='video');
+ let totalViews=mine.reduce((s,p)=>s+(p.views||0),0);
+ let totalEarned=totalViews*0.01;
+ let withdrawn=user.withdrawnAmount||0;
+ let balance=Math.max(totalEarned-withdrawn,0);
+ return {totalViews,totalEarned,withdrawn,balance,canWithdraw:balance>=520};
+}
+async function submitWithdraw(){
+ let e=earningsData();
+ let method=document.getElementById('withdrawMethod').value;
+ let number=document.getElementById('withdrawNumber').value.trim();
+ let amount=parseFloat(document.getElementById('withdrawAmount').value);
+ if(number.length<11)return alert('সঠিক 11 সংখ্যার '+method+' নম্বর দাও');
+ if(!amount||amount<520)return alert('সর্বনিম্ন ৫২০ টাকা তুলতে হবে');
+ if(amount>e.balance)return alert('তোমার ব্যালেন্স আছে মাত্র ৳'+e.balance.toFixed(2)+'\nএর বেশি তোলা যাবে না');
+ if(!confirm(method+' নম্বর: '+number+'\nপরিমাণ: ৳'+amount+'\n\nWithdraw রিকোয়েস্ট পাঠাবা?'))return;
+ await db.ref('withdrawals').push({
+  name:user.name,mobile:user.mobile,method:method,number:number,
+  amount:amount,status:'pending',time:Date.now()
+ });
+ let newWithdrawn=(user.withdrawnAmount||0)+amount;
+ await db.ref('users/'+userKey(user.mobile)+'/withdrawnAmount').set(newWithdrawn);
+ user.withdrawnAmount=newWithdrawn;
+ localStorage.setItem('cbd_user',JSON.stringify(user));
+ alert('✅ Withdraw রিকোয়েস্ট পাঠানো হয়ে গেছে!\n\n'+method+': '+number+'\nপরিমাণ: ৳'+amount+'\n\nঅ্যাডমিন যাচাই করে টাকা পাঠিয়ে দিবে।');
+ openMonetize();
+}
+
+const BAD_WORDS=['fuck','shit','bitch','bastard','sex video','porn','nude',
+'মাগি','খানকি','বেশ্যা','চুদ','বাল','শালা','হারামি','কুত্তা','জানোয়ার','লুচ্চা','ধর্ষণ'];
+function hasBadWord(text){
+ let t=(text||'').toLowerCase();
+ return BAD_WORDS.find(w=>t.includes(w.toLowerCase()));
+}
+async function checkBadWords(text,contentType,contentId){
+ let bad=hasBadWord(text);
+ if(!bad)return true;
+ let deadline=Date.now()+3*24*60*60*1000;
+ await db.ref('users/'+userKey(user.mobile)).update({
+  warning:true,warningReason:'খারাপ ভাষা ব্যবহার: "'+bad+'"',
+  warningDeadline:deadline,warningContentId:contentId||'',
+  warningCount:(user.warningCount||0)+1
+ });
+ await db.ref('reports').push({
+  name:user.name,mobile:user.mobile,auto:true,
+  text:'🚫 খারাপ ভাষা আটকানো হইছে ('+contentType+'): '+text,
+  time:Date.now()
+ });
+ alert('🚫 সতর্কবার্তা!\n\nConnectBD তে খারাপ ভাষা ব্যবহার করা যাবে না।\nতোমার আইডিতে Warning দেওয়া হইছে।\n\n৩ দিনের ভিতরে ঠিক না করলে আইডি Permanent Suspend হয়ে যাবে।\nসমস্যা হলে যোগাযোগ: 01905721090');
+ return false;
+}
+function reportPost(postId){
+ let post=allPosts.find(p=>p.id===postId);
+ if(!post)return;
+ let reason=prompt('কেন Report করছো?\n\n1 = 🖼️ খারাপ ছবি/ভিডিও\n2 = 🤬 খারাপ ভাষা\n3 = 😡 হয়রানি / গালাগালি\n4 = 🎭 ভুয়া / প্রতারণা\n\nসংখ্যাটা লেখো:');
+ let reasons={'1':'খারাপ ছবি/ভিডিও','2':'খারাপ ভাষা','3':'হয়রানি/গালাগালি','4':'ভুয়া/প্রতারণা'};
+ if(!reasons[reason])return;
+ db.ref('reports').push({
+  reporterName:user.name,reporterMobile:user.mobile,
+  name:post.name,mobile:post.mobile,postId:postId,
+  text:'⚠️ Report: '+reasons[reason]+' | পোস্ট: '+(post.text||'(ছবি/ভিডিও)'),
+  time:Date.now()
+ });
+ alert('⚠️ Report পাঠানো হয়ে গেছে।\nঅ্যাডমিন দেখে ব্যবস্থা নিবে।');
+}
+function checkWarning(){
+ if(!document.getElementById('warningBanner'))return;
+ if(!user.warning){warningBanner.style.display='none';return}
+ let left=user.warningDeadline-Date.now();
+ if(left<=0){
+  db.ref('users/'+userKey(user.mobile)).update({banned:true,suspended:true});
+  document.body.innerHTML='<div style="text-align:center;padding:90px 25px"><div style="font-size:70px">🚫</div><h1 style="margin:18px 0">তোমার আইডি Permanent Suspend</h1><p style="color:#b0b3b8;line-height:1.7">Warning পাওয়ার ৩ দিনের ভিতরে ঠিক না করায় তোমার আইডি বন্ধ করা হইছে।<br><br>আপিল করতে যোগাযোগ: 01905721090</p></div>';
+  return;
+ }
+ let days=Math.ceil(left/(24*60*60*1000));
+ warningBanner.style.display='block';
+ warningBanner.innerHTML='⚠️ <b>Warning!</b> '+esc(user.warningReason||'নিয়ম ভাঙা হইছে')+
+ '<br>আর <b>'+days+' দিন</b> সময় আছে। এর ভিতরে খারাপ পোস্ট/কমেন্ট Delete বা Edit করে ঠিক করো, না হলে আইডি Permanent Suspend হয়ে যাবে।'+
+ '<br>যোগাযোগ: 01905721090';
+}
+
+let knownLikes={},knownComments={},knownRequests={},knownMessages={},notiReady=false;
+let ringInterval=null;
+function playNotiSound(){
+ try{
+  let ctx=new (window.AudioContext||window.webkitAudioContext)();
+  [880,1174].forEach((freq,i)=>{
+   let o=ctx.createOscillator(),g=ctx.createGain();
+   o.frequency.value=freq;o.connect(g);g.connect(ctx.destination);
+   g.gain.setValueAtTime(0.25,ctx.currentTime+i*0.18);
+   g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+i*0.18+0.35);
+   o.start(ctx.currentTime+i*0.18);o.stop(ctx.currentTime+i*0.18+0.4);
+  });
+ }catch(e){}
+ if(navigator.vibrate)navigator.vibrate([200,100,200]);
+}
+function startRinging(){
+ stopRinging();playNotiSound();
+ ringInterval=setInterval(playNotiSound,1800);
+ if(navigator.vibrate)navigator.vibrate([500,300,500,300,500]);
+}
+function stopRinging(){
+ if(ringInterval)clearInterval(ringInterval);
+ ringInterval=null;
+ if(navigator.vibrate)navigator.vibrate(0);
+}
+function showToast(text,onclickAction){
+ let t=document.createElement('div');
+ t.innerHTML=text;
+ t.style.cssText='position:fixed;top:68px;left:12px;right:12px;background:#242526;border:1px solid #3a3b3c;border-radius:16px;padding:15px;z-index:999;box-shadow:0 6px 24px rgba(0,0,0,.5);cursor:pointer;font-size:16px';
+ t.onclick=()=>{t.remove();if(onclickAction)onclickAction()};
+ document.body.appendChild(t);
+ setTimeout(()=>t.remove(),6000);
+}
+async function notify(title,body,onclickAction){
+ playNotiSound();
+ showToast('<b>'+esc(title)+'</b><br><span style="color:#b0b3b8">'+esc(body)+'</span>',onclickAction);
+ saveNotification(title,body);
+ if('Notification' in window&&Notification.permission==='granted'){
+  try{
+   let reg=await navigator.serviceWorker.getRegistration();
+   if(reg)reg.showNotification(title,{body:body,icon:'icon.png',badge:'icon.png',vibrate:[200,100,200]});
+   else new Notification(title,{body:body,icon:'icon.png'});
+  }catch(e){}
+ }
+}
+function saveNotification(title,body){
+ let list=JSON.parse(localStorage.getItem('cbd_notis')||'[]');
+ list.unshift({title:title,body:body,time:Date.now()});
+ localStorage.setItem('cbd_notis',JSON.stringify(list.slice(0,50)));
+ updateNotiBadge();
+}
+function updateNotiBadge(){
+ if(!document.getElementById('notiBadge'))return;
+ let list=JSON.parse(localStorage.getItem('cbd_notis')||'[]');
+ let pending=Object.values(myRequests).filter(r=>r.status==='pending').length;
+ let total=list.length+pending;
+ notiBadge.style.display=total?'inline':'none';
+ notiBadge.innerText=total;
+}
+async function enableNotifications(){
+ if(!('Notification' in window))return alert('এই ব্রাউজারে নোটিফিকেশন সাপোর্ট করে না');
+ let permission=await Notification.requestPermission();
+ if(permission!=='granted')return alert('নোটিফিকেশনের অনুমতি দাও, না হলে অ্যাপ বন্ধ থাকলে নোটিফিকেশন আসবে না');
+ if('serviceWorker' in navigator)await navigator.serviceWorker.register('sw.js');
+ alert('✅ নোটিফিকেশন চালু হয়ে গেছে!\n\nএবার Chrome এর মেনু (⋮) থেকে "Install app" / "Add to Home screen" করে অ্যাপটা মোবাইলে ইনস্টল করে নাও। তাহলে অ্যাপ কেটে দিলেও নোটিফিকেশন আসবে।');
+ notify('ConnectBD','নোটিফিকেশন চালু হইছে ✅');
+}
+function checkNewActivity(){
+ if(!user)return;
+ allPosts.filter(p=>p.mobile===user.mobile&&!p.notificationsOff).forEach(p=>{
+  Object.keys(p.likes||{}).forEach(k=>{
+   let id=p.id+'_like_'+k;
+   if(notiReady&&!knownLikes[id]&&k!==userKey(user.mobile)){
+    let liker=allUsersData[k]||{name:'কেউ একজন'};
+    notify('👍 নতুন লাইক',liker.name+' তোমার পোস্টে লাইক দিছে',()=>showPage('profile'));
+   }
+   knownLikes[id]=true;
+  });
+  Object.entries(p.comments||{}).forEach(([cid,c])=>{
+   let id=p.id+'_comment_'+cid;
+   if(notiReady&&!knownComments[id]&&c.mobile!==user.mobile){
+    notify('💬 নতুন কমেন্ট',c.name+': '+c.text,()=>showPage('profile'));
+   }
+   knownComments[id]=true;
+  });
+ });
+ Object.values(myRequests).forEach(r=>{
+  if(notiReady&&!knownRequests[r.fromMobile]&&r.status==='pending'){
+   notify('👥 ফ্রেন্ড রিকোয়েস্ট',r.fromName+' তোমার সাথে কানেক্ট হতে চায়',()=>showPage('noti'));
+  }
+  if(r.status==='pending')knownRequests[r.fromMobile]=true;
+ });
+ notiReady=true;
+}
+function listenMessagesForNoti(){
+ db.ref('chats').on('value',s=>{
+  Object.entries(s.val()||{}).forEach(([chatId,chat])=>{
+   if(!chatId.includes(userKey(user.mobile)))return;
+   Object.entries(chat.messages||{}).forEach(([mid,m])=>{
+    if(notiReady&&!knownMessages[mid]&&m.from!==user.mobile){
+     let sender=allUsersData[userKey(m.from)]||{name:'বন্ধু'};
+     let text=m.type==='image'?'🖼️ ছবি পাঠাইছে':m.type==='video'?'🎬 ভিডিও পাঠাইছে':m.text;
+     if(currentChatMobile!==m.from)notify('💬 '+sender.name,text,()=>openChat(m.from));
+    }
+    knownMessages[mid]=true;
+   });
+  });
+ });
+ if(!isAdmin()){
+  db.ref('supportChats/'+userKey(user.mobile)+'/messages').on('value',s=>{
+   Object.entries(s.val()||{}).forEach(([mid,m])=>{
+    let id='support_'+mid;
+    if(notiReady&&!knownMessages[id]&&m.fromAdmin){
+     notify('🛟 Help Centre',m.text||'উত্তর পাঠাইছে',()=>openHelpCentre());
+    }
+    knownMessages[id]=true;
+   });
+  });
+ }
+}
+
+let currentChatMobile=null,currentChatUser=null,chatListener=null;
+let pc=null,localStream=null,callListener=null,incomingCallData=null,isVideoCall=false;
+function myFriends(){
+ let mobiles=new Set();
+ Object.values(myRequests).forEach(r=>{if(r.status==='accepted')mobiles.add(r.fromMobile)});
+ Object.values(sentRequests).forEach(r=>{if(r.status==='accepted')mobiles.add(r.toMobile)});
+ return [...mobiles].map(m=>allUsersData[userKey(m)]).filter(Boolean);
+}
+function openMessenger(){showPage('chat');backToChats()}
+function backToChats(){
+ currentChatMobile=null;
+ conversation.style.display='none';messengerList.style.display='block';
+ if(chatListener){chatListener.off();chatListener=null}
+ renderMessengerList();
+}
+function renderMessengerList(){
+ if(!document.getElementById('friendChatList'))return;
+ let q=(chatSearch.value||'').toLowerCase();
+ let friends=myFriends().filter(u=>u.name.toLowerCase().includes(q));
+ friendChatList.innerHTML=friends.length?friends.map(u=>`
+ <div class="user" style="padding:12px 4px;cursor:pointer" onclick="openChat('${esc(u.mobile)}')">
+ <div style="position:relative"><div class="avatar" style="width:58px;height:58px;font-size:24px">${avatarHTML(u)}</div>
+ <span style="position:absolute;right:1px;bottom:1px;width:15px;height:15px;background:#42b883;border:3px solid #18191a;border-radius:50%"></span></div>
+ <div><b style="font-size:18px">${esc(u.name)}</b>
+ <br><small style="color:#b0b3b8">${u.note?'💭 '+esc(u.note):'মেসেজ করতে ট্যাপ করো'}</small></div></div>`).join(''):
+ `<div class="empty">এখনো কোনো বন্ধু নাই।<br>👥 থেকে রিকোয়েস্ট পাঠাও, সে Accept করলেই এখানে আসবে আর মেসেজ করা যাবে।</div>`;
+}
+function chatIdWith(mobile){return [userKey(user.mobile),userKey(mobile)].sort().join('__')}
+function openChat(mobile){
+ currentChatMobile=mobile;
+ currentChatUser=allUsersData[userKey(mobile)]||{name:mobile,mobile:mobile};
+ showPage('chat');
+ messengerList.style.display='none';conversation.style.display='block';
+ chatName.innerText=currentChatUser.name;
+ chatAvatar.innerHTML=avatarHTML(currentChatUser);
+ if(chatListener)chatListener.off();
+ chatListener=db.ref('chats/'+chatIdWith(mobile)+'/messages');
+ chatListener.on('value',s=>{
+  let list=Object.values(s.val()||{}).sort((a,b)=>a.time-b.time);
+  chatBox.innerHTML=list.length?list.map(m=>{
+   let mine=m.from===user.mobile;
+   let bubble=m.type==='image'?`<img src="${m.media}" style="max-width:230px;border-radius:16px">`
+    :m.type==='video'?`<video src="${m.media}" controls playsinline style="max-width:240px;border-radius:16px"></video>`
+    :`<div style="background:${mine?'#1877F2':'#3a3b3c'};padding:11px 15px;border-radius:20px;max-width:75%">${esc(m.text)}</div>`;
+   return `<div style="display:flex;justify-content:${mine?'flex-end':'flex-start'};margin:7px 0">${bubble}</div>`;
+  }).join(''):`<div class="empty">কোনো মেসেজ নাই।<br>প্রথম মেসেজটা তুমিই পাঠাও 👋</div>`;
+  chatBox.scrollTop=chatBox.scrollHeight;
+ });
+}
+function sendMsg(){
+ if(!currentChatMobile)return;
+ let t=chatInput.value.trim();if(!t)return;
+ if(hasBadWord(t)){checkBadWords(t,'মেসেজ');chatInput.value='';return}
+ db.ref('chats/'+chatIdWith(currentChatMobile)+'/messages')
+  .push({from:user.mobile,to:currentChatMobile,text:t,type:'text',time:Date.now()});
+ chatInput.value='';
+}
+function sendChatMedia(input){
+ let f=input.files[0];if(!f||!currentChatMobile)return;
+ if(f.size>8*1024*1024)return alert('ফাইলটা বেশি বড়। 8 MB এর ছোট ছবি/ভিডিও পাঠাও।');
+ let r=new FileReader();
+ r.onload=e=>{
+  db.ref('chats/'+chatIdWith(currentChatMobile)+'/messages')
+   .push({from:user.mobile,to:currentChatMobile,media:e.target.result,
+    type:f.type.startsWith('video')?'video':'image',time:Date.now()});
+ };
+ r.readAsDataURL(f);input.value='';
+}
+function listenCalls(){
+ if(callListener||!user)return;
+ callListener=db.ref('calls/'+userKey(user.mobile));
+ callListener.on('value',s=>{
+  let data=s.val();
+  if(!data||data.status!=='calling'||pc)return;
+  if(Date.now()-data.time>60000)return;
+  incomingCallData=data;isVideoCall=data.video;
+  currentChatMobile=data.fromMobile;
+  currentChatUser=allUsersData[userKey(data.fromMobile)]||{name:data.fromName};
+  callName.innerText=data.fromName;
+  callStatus.innerText=data.video?'ভিডিও কল আসছে...':'অডিও কল আসছে...';
+  callScreen.style.display='block';
+  incomingBtns.style.display='flex';ongoingBtns.style.display='none';
+  startRinging();
+  notify(data.video?'🎥 ভিডিও কল আসছে':'📞 কল আসছে',data.fromName+' কল দিচ্ছে');
+ });
+}
+async function makePeer(){
+ pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+ localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:isVideoCall});
+ localVideo.srcObject=localStream;
+ localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+ pc.ontrack=e=>{remoteVideo.srcObject=e.streams[0];callStatus.innerText='কল চলছে...'};
+ return pc;
+}
+async function startCall(video){
+ if(!currentChatMobile)return;
+ isVideoCall=video;
+ try{
+  callName.innerText=currentChatUser.name;
+  callStatus.innerText=video?'ভিডিও কল যাচ্ছে...':'অডিও কল যাচ্ছে...';
+  callScreen.style.display='block';
+  incomingBtns.style.display='none';ongoingBtns.style.display='flex';
+  await makePeer();
+  let callRef=db.ref('calls/'+userKey(currentChatMobile));
+  pc.onicecandidate=e=>{if(e.candidate)callRef.child('callerCandidates').push(e.candidate.toJSON())};
+  let offer=await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await callRef.set({fromMobile:user.mobile,fromName:user.name,video:video,
+   status:'calling',offer:{type:offer.type,sdp:offer.sdp},time:Date.now()});
+  callRef.on('value',async s=>{
+   let d=s.val();if(!d||!pc)return;
+   if(d.answer&&!pc.currentRemoteDescription)
+    await pc.setRemoteDescription(new RTCSessionDescription(d.answer));
+   if(d.status==='rejected'||d.status==='ended'){alert('কল শেষ');cleanupCall()}
+  });
+  callRef.child('calleeCandidates').on('child_added',s=>{
+   if(pc)pc.addIceCandidate(new RTCIceCandidate(s.val())).catch(()=>{});
+  });
+ }catch(e){alert('কল করা যাচ্ছে না: '+e.message+'\nক্যামেরা/মাইকের অনুমতি দাও।');cleanupCall()}
+}
+async function acceptCall(){
+ stopRinging();
+ try{
+  incomingBtns.style.display='none';ongoingBtns.style.display='flex';
+  callStatus.innerText='কানেক্ট হচ্ছে...';
+  await makePeer();
+  let callRef=db.ref('calls/'+userKey(user.mobile));
+  pc.onicecandidate=e=>{if(e.candidate)callRef.child('calleeCandidates').push(e.candidate.toJSON())};
+  await pc.setRemoteDescription(new RTCSessionDescription(incomingCallData.offer));
+  let answer=await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+  await callRef.update({status:'accepted',answer:{type:answer.type,sdp:answer.sdp}});
+  callRef.child('callerCandidates').on('child_added',s=>{
+   if(pc)pc.addIceCandidate(new RTCIceCandidate(s.val())).catch(()=>{});
+  });
+  callRef.on('value',s=>{let d=s.val();if(d&&d.status==='ended')cleanupCall()});
+ }catch(e){alert('কল ধরা যাচ্ছে না: '+e.message);cleanupCall()}
+}
+async function rejectCall(){
+ stopRinging();
+ await db.ref('calls/'+userKey(user.mobile)+'/status').set('rejected');
+ cleanupCall();
+}
+async function endCall(){
+ stopRinging();
+ if(currentChatMobile)await db.ref('calls/'+userKey(currentChatMobile)+'/status').set('ended').catch(()=>{});
+ await db.ref('calls/'+userKey(user.mobile)+'/status').set('ended').catch(()=>{});
+ cleanupCall();
+}
+function cleanupCall(){
+ stopRinging();
+ if(localStream)localStream.getTracks().forEach(t=>t.stop());
+ if(pc)pc.close();
+ pc=null;localStream=null;incomingCallData=null;
+ localVideo.srcObject=null;remoteVideo.srcObject=null;
+ callScreen.style.display='none';
+}
+function toggleMute(){if(!localStream)return;let t=localStream.getAudioTracks()[0];if(t)t.enabled=!t.enabled}
+function toggleCamera(){if(!localStream)return;let t=localStream.getVideoTracks()[0];if(t)t.enabled=!t.enabled}
+
+let supportChatMobile=null,supportListener=null,supportListListener=null;
+function isAdmin(){return user.mobile===ADMIN_MOBILE||user.isAdmin===true}
+function openHelpCentre(){
+ showPage('help');
+ if(isAdmin()){
+  supportChat.style.display='none';
+  supportAdminList.style.display='block';
+  loadSupportList();
+ }else{
+  supportAdminList.style.display='none';
+  supportChat.style.display='block';
+  supportBack.style.display='none';
+  supportTitle.innerText='ConnectBD Help Centre';
+  openSupportChat(user.mobile);
+ }
+}
+function loadSupportList(){
+ if(supportListListener)supportListListener.off();
+ supportListListener=db.ref('supportChats');
+ supportListListener.on('value',s=>{
+  let list=Object.values(s.val()||{}).sort((a,b)=>(b.lastTime||0)-(a.lastTime||0));
+  supportUserList.innerHTML=list.length?list.map(c=>{
+   let u=allUsersData[userKey(c.mobile)]||{name:c.name};
+   return `<div class="user" style="padding:12px 4px;cursor:pointer" onclick="adminOpenSupport('${esc(c.mobile)}')">
+   <div class="avatar" style="width:56px;height:56px;font-size:23px">${avatarHTML(u)}</div>
+   <div style="flex:1"><b style="font-size:18px">${esc(c.name)}</b>
+   <br><small style="color:#b0b3b8">${esc(c.lastText||'মেসেজ পাঠাইছে')}</small></div>
+   <span style="font-size:24px;color:#b0b3b8">›</span></div>`;
+  }).join(''):
+  `<div class="empty">এখনো কেউ Help Centre এ মেসেজ পাঠায় নাই।<br>কেউ সমস্যার কথা বললে এখানে আসবে।</div>`;
+ });
+}
+function adminOpenSupport(mobile){
+ let u=allUsersData[userKey(mobile)]||{name:mobile};
+ supportAdminList.style.display='none';
+ supportChat.style.display='block';
+ supportBack.style.display='block';
+ supportTitle.innerText=u.name;
+ openSupportChat(mobile);
+}
+function backToSupportList(){
+ if(supportListener){supportListener.off();supportListener=null}
+ supportChatMobile=null;
+ supportChat.style.display='none';
+ supportAdminList.style.display='block';
+ loadSupportList();
+}
+function openSupportChat(mobile){
+ supportChatMobile=mobile;
+ if(supportListener)supportListener.off();
+ supportListener=db.ref('supportChats/'+userKey(mobile)+'/messages');
+ supportListener.on('value',s=>{
+  let list=Object.values(s.val()||{}).sort((a,b)=>a.time-b.time);
+  supportBox.innerHTML=(list.length?'':`<div class="empty">আসসালামু আলাইকুম 👋<br>ConnectBD Help Centre এ স্বাগতম।<br>তোমার কি সমস্যা হইছে, নিচে লিখে পাঠাও।<br>জরুরি হলে উপরে কল বা WhatsApp করো: 01905721090</div>`)+
+  list.map(m=>{
+   let mine=m.from===user.mobile;
+   let bubble=m.type==='image'?`<img src="${m.media}" style="max-width:230px;border-radius:16px">`
+    :m.type==='video'?`<video src="${m.media}" controls playsinline style="max-width:240px;border-radius:16px"></video>`
+    :`<div style="background:${mine?'#1877F2':'#3a3b3c'};padding:11px 15px;border-radius:20px;max-width:75%">
+      ${!mine&&m.fromAdmin?'<small style="color:#42d392">🛟 Help Centre<br></small>':''}${esc(m.text)}</div>`;
+   return `<div style="display:flex;justify-content:${mine?'flex-end':'flex-start'};margin:7px 0">${bubble}</div>`;
+  }).join('');
+  supportBox.scrollTop=supportBox.scrollHeight;
+ });
+}
+function saveSupportMessage(data,lastText){
+ let key=userKey(supportChatMobile);
+ db.ref('supportChats/'+key+'/messages').push(data);
+ db.ref('supportChats/'+key).update({
+  mobile:supportChatMobile,
+  name:(allUsersData[key]||{}).name||supportChatMobile,
+  lastText:lastText,lastTime:Date.now()
+ });
+}
+function sendSupportMsg(){
+ if(!supportChatMobile)return;
+ let t=supportInput.value.trim();if(!t)return;
+ saveSupportMessage(
+  {from:user.mobile,fromName:user.name,fromAdmin:isAdmin(),text:t,type:'text',time:Date.now()},t);
+ supportInput.value='';
+}
+function sendSupportMedia(input){
+ let f=input.files[0];if(!f||!supportChatMobile)return;
+ if(f.size>8*1024*1024)return alert('ফাইলটা বেশি বড়। 8 MB এর ছোট ছবি/ভিডিও পাঠাও।');
+ let r=new FileReader();
+ r.onload=e=>{
+  let type=f.type.startsWith('video')?'video':'image';
+  saveSupportMessage(
+   {from:user.mobile,fromName:user.name,fromAdmin:isAdmin(),media:e.target.result,type:type,time:Date.now()},
+   type==='video'?'🎬 ভিডিও পাঠাইছে':'🖼️ ছবি পাঠাইছে');
+ };
+ r.readAsDataURL(f);input.value='';
+}
+
+function toggleCreateMenu(e){
+ e.stopPropagation();
+ let m=document.getElementById('createMenu');
+ m.style.display=m.style.display==='block'?'none':'block';
+}
+document.addEventListener('click',e=>{
+ let m=document.getElementById('createMenu');
+ if(m&&!m.contains(e.target))m.style.display='none';
+});
+function createAction(type){
+ document.getElementById('createMenu').style.display='none';
+ if(type==='reel')reelInput.click();
+ else if(type==='post'){
+  showPage('home');
+  window.scrollTo(0,0);
+  setTimeout(()=>postText.focus(),300);
+ }
+ else if(type==='story')storyInput.click();
+ else if(type==='live')startLive();
+ else if(type==='note')addNote();
+}
+function uploadReel(input){
+ let f=input.files[0];if(!f)return;
+ if(f.size>8*1024*1024)return alert('ভিডিওটা বেশি বড়। 8 MB এর ছোট ভিডিও দাও।');
+ let caption=prompt('Reel এর ক্যাপশন লেখো:','')||'';
+ if(hasBadWord(caption)){checkBadWords(caption,'Reel ক্যাপশন');input.value='';return}
+ let r=new FileReader();
+ r.onload=async e=>{
+  await db.ref('posts').push({
+   name:user.name,mobile:user.mobile,text:caption,
+   media:e.target.result,type:'video',isReel:true,views:0,time:Date.now()
+  });
+  alert('Reel আপলোড হয়ে গেছে 🎬');
+  showPage('reels');
+ };
+ r.readAsDataURL(f);input.value='';
+}
+async function addNote(){
+ let note=prompt('তোমার Note লেখো (ছোট করে):',user.note||'');
+ if(note===null)return;
+ if(hasBadWord(note)){checkBadWords(note,'Note');return}
+ await db.ref('users/'+userKey(user.mobile)+'/note').set(note.trim());
+ user.note=note.trim();
+ localStorage.setItem('cbd_user',JSON.stringify(user));
+ refreshMyUI();
+ alert(note.trim()?'💭 Note দেওয়া হয়ে গেছে, প্রোফাইলে দেখা যাবে':'Note মুছে গেছে');
+}
+let liveStream=null,currentLiveId=null,liveCommentListener=null;
+async function startLive(){
+ let title=prompt('লাইভের টাইটেল লেখো:','আসসালামু আলাইকুম, লাইভে আসছি 🔴');
+ if(title===null)return;
+ if(hasBadWord(title)){checkBadWords(title,'Live টাইটেল');return}
+ try{
+  liveStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+ }catch(e){return alert('ক্যামেরা খোলা যাচ্ছে না: '+e.message+'\nক্যামেরার অনুমতি দাও।')}
+ let ref=db.ref('lives').push();
+ currentLiveId=ref.key;
+ await ref.set({name:user.name,mobile:user.mobile,title:title,status:'live',time:Date.now()});
+ liveTitle.innerText=title;
+ liveVideo.srcObject=liveStream;
+ liveVideo.muted=true;
+ liveScreen.style.display='block';
+ listenLiveComments(currentLiveId);
+ alert('🔴 তুমি এখন লাইভে আছো!\nবন্ধুরা ফিডে লাইভ দেখতে পাবে আর কমেন্ট করতে পারবে।');
+}
+function joinLive(liveId){
+ currentLiveId=liveId;
+ liveTitle.innerText='লাইভ চলছে 🔴';
+ liveVideo.srcObject=null;
+ liveScreen.style.display='block';
+ listenLiveComments(liveId);
+ db.ref('lives/'+liveId).once('value',s=>{
+  let l=s.val();
+  if(l)liveTitle.innerText=l.name+' • '+(l.title||'');
+ });
+}
+function listenLiveComments(liveId){
+ if(liveCommentListener)liveCommentListener.off();
+ liveCommentListener=db.ref('lives/'+liveId+'/comments');
+ liveCommentListener.on('value',s=>{
+  let list=Object.values(s.val()||{}).sort((a,b)=>a.time-b.time);
+  liveComments.innerHTML=list.map(c=>
+   `<p style="margin:6px 0"><b>${esc(c.name)}:</b> ${esc(c.text)}</p>`).join('');
+  liveComments.scrollTop=liveComments.scrollHeight;
+ });
+}
+function sendLiveComment(){
+ if(!currentLiveId)return;
+ let t=liveCommentInput.value.trim();if(!t)return;
+ if(hasBadWord(t)){checkBadWords(t,'Live কমেন্ট');liveCommentInput.value='';return}
+ db.ref('lives/'+currentLiveId+'/comments')
+  .push({name:user.name,mobile:user.mobile,text:t,time:Date.now()});
+ liveCommentInput.value='';
+}
+async function endLive(){
+ if(liveStream)liveStream.getTracks().forEach(t=>t.stop());
+ liveStream=null;
+ if(currentLiveId){
+  let snap=await db.ref('lives/'+currentLiveId).once('value');
+  if(snap.exists()&&snap.val().mobile===user.mobile)
+   await db.ref('lives/'+currentLiveId+'/status').set('ended');
+ }
+ if(liveCommentListener)liveCommentListener.off();
+ currentLiveId=null;
+ liveVideo.srcObject=null;
+ liveScreen.style.display='none';
+}
+
+function openSettings(){
+ showPage('settings');
+ darkLabel.innerText=user.darkMode===false?'Off (Light)':'On';
+ lockLabel.innerText=user.profileLocked?'🔒 Locked আছে':'Unlocked';
+ activeLabel.innerText=user.activeStatus===false?'Off, কেউ দেখবে না তুমি Active':'On';
+}
+function openAccount(){
+ showPage('account');
+ accMobile.innerText=user.mobile;
+ accAvatar.innerHTML=avatarHTML(user);
+ let actions=0;
+ if(!user.twoFactor)actions++;
+ if(!user.loginAlerts)actions++;
+ securityBadge.innerText=actions?actions+' recommended actions':'✅ সব সিকিউরিটি চালু আছে';
+ securityBadge.style.display='inline-block';
+}
+function filterSettings(){
+ let q=setSearchInput.value.toLowerCase();
+ document.querySelectorAll('#settings .setItem').forEach(el=>{
+  el.style.display=el.innerText.toLowerCase().includes(q)?'flex':'none';
+ });
+}
+async function toggleUserSetting(field,value,msg){
+ await db.ref('users/'+userKey(user.mobile)+'/'+field).set(value);
+ user[field]=value;
+ localStorage.setItem('cbd_user',JSON.stringify(user));
+ alert(msg);
+ openSettings();
+}
+function settingAction(type){
+ if(type==='privacyCheckup')
+  alert('🔒 Privacy Checkup\n\nনাম: '+user.name+'\nনম্বর: '+user.mobile+
+  '\nProfile lock: '+(user.profileLocked?'✅ On':'❌ Off')+
+  '\nActive status: '+(user.activeStatus===false?'Off':'On')+
+  '\nWarning: '+(user.warning?'⚠️ আছে':'নাই ✅'));
+ else if(type==='family')openSearch();
+ else if(type==='audience'){
+  let c=prompt('নতুন পোস্ট কারা দেখবে?\n\n1 = 🌎 Public\n2 = 🔒 Only me');
+  if(c==='1'||c==='2')toggleUserSetting('defaultAudience',c==='2'?'onlyMe':'public','✅ Default audience সেট হয়ে গেছে');
+ }
+ else if(type==='contentPref')showPage('reels');
+ else if(type==='reactionPref')alert('👍 Reaction preferences\n\nলাইক বাটনে চাপ দিলে 👍 যাবে।');
+ else if(type==='accessibility'){
+  let c=prompt('লেখার সাইজ বড় করবা?\n\n1 = বড়\n2 = সাধারণ');
+  document.body.style.fontSize=c==='1'?'19px':'16px';
+  alert('✅ হয়ে গেছে');
+ }
+ else if(type==='tabbar')alert('📌 Tab bar\n\nনিচে: Home, Reels, Friends, Profile, Notifications, Menu');
+ else if(type==='language')alert('🌐 Language and region\n\nভাষা: বাংলা / English\nদেশ: বাংলাদেশ 🇧🇩');
+ else if(type==='media')openInstagram();
+ else if(type==='time'){
+  let mine=allPosts.filter(p=>p.mobile===user.mobile).length;
+  alert('🕐 Time management\n\nতোমার মোট পোস্ট: '+mine+'টা\nবেশি সময় দিও না, পড়াশোনাও করো 📚');
+ }
+ else if(type==='browser')alert('🌍 Browser\n\nConnectBD Chrome এ সবচেয়ে ভালো চলে।');
+ else if(type==='darkmode'){
+  let on=user.darkMode===false;
+  document.body.style.background=on?'#18191a':'#f0f2f5';
+  document.body.style.color=on?'#fff':'#000';
+  toggleUserSetting('darkMode',on,on?'🌙 Dark mode On':'☀️ Light mode On');
+ }
+ else if(type==='cameraRoll')storyInput.click();
+ else if(type==='profileLock')
+  toggleUserSetting('profileLocked',!user.profileLocked,
+   user.profileLocked?'🔓 Profile unlock হয়ে গেছে':'🔒 Profile lock হয়ে গেছে, অপরিচিতরা ছবি বড় করে দেখতে পারবে না');
+ else if(type==='findMe'){
+  let c=prompt('কারা তোমাকে খুঁজে পাবে?\n\n1 = 🌎 সবাই\n2 = 👥 শুধু বন্ধুরা');
+  if(c==='1'||c==='2')toggleUserSetting('findMe',c==='2'?'friends':'everyone','✅ সেট হয়ে গেছে');
+ }
+ else if(type==='followers'){
+  alert('👤 Followers\n\nFollowers: '+followersCount.innerText+' জন\nFollowing: '+followingCount.innerText+' জন');
+ }
+ else if(type==='tagging')alert('🏷️ Profile and tagging\n\nকেউ তোমাকে tag করলে নোটিফিকেশন আসবে।');
+ else if(type==='blocking'){
+  let name=prompt('কাকে Block করবা? তার নামটা লেখো:');
+  if(!name)return;
+  let target=otherUsers().find(u=>u.name.toLowerCase()===name.trim().toLowerCase());
+  if(!target)return alert('এই নামে ইউজার পাওয়া যায় নাই। সার্চ করে নামটা ঠিক দেখে নাও।');
+  db.ref('users/'+userKey(user.mobile)+'/blocked/'+userKey(target.mobile)).set(true);
+  alert('🚫 '+target.name+' কে Block করা হইছে');
+ }
+ else if(type==='activeStatus')
+  toggleUserSetting('activeStatus',user.activeStatus===false,
+   user.activeStatus===false?'🟢 Active status On':'⚫ Active status Off, কেউ দেখবে না তুমি Active');
+ else if(type==='device')
+  alert('📱 Device permissions\n\nক্যামেরা, মাইক, নোটিফিকেশন ব্রাউজার থেকে অনুমতি দিতে হয়।');
+ else if(type==='apps')alert('📦 Apps and websites\n\nConnectBD, Messenger, Threads, Instagram একই অ্যাকাউন্টে চলে।');
+ else if(type==='myInfo')
+  alert('🪪 তোমার তথ্য\n\nনাম: '+user.name+'\nনম্বর: '+user.mobile+
+  '\nজন্মদিন: '+(user.birthday||'')+'\nGender: '+(user.gender||'')+
+  '\nঅ্যাকাউন্ট খোলা: '+(user.createdAt||''));
+ else if(type==='terms')
+  alert('📄 Terms of Service\n\n১. খারাপ ছবি/ভিডিও দেওয়া যাবে না\n২. গালাগালি করা যাবে না\n৩. অন্যের অ্যাকাউন্টে ঢোকা যাবে না\n৪. নিয়ম ভাঙলে Warning, তারপর Suspend');
+ else if(type==='privacyPolicy')
+  alert('🔒 Privacy Policy\n\nতোমার তথ্য শুধু ConnectBD তেই থাকে। Password কাউকে দেওয়া হয় না।');
+ else if(type==='cookies')alert('🍪 Cookies policy\n\nLogin মনে রাখতে ব্রাউজারে তথ্য সেভ থাকে।');
+ else if(type==='standards')
+  alert('🤝 Community Standards\n\nসবার সাথে ভালো ব্যবহার করো। খারাপ কন্টেন্টে Report করো, অ্যাডমিন ব্যবস্থা নিবে।');
+ else if(type==='about')
+  alert('∞ ConnectBD\n\nবাংলাদেশের নিজের সোশ্যাল অ্যাপ 🇧🇩\nযোগাযোগ: 01905721090');
+}
+async function accountAction(type){
+ if(type==='profile'||type==='manage'){
+  let c=prompt('কি বদলাবা?\n\n1 = ✏️ নাম বদলাও\n2 = 🎂 জন্মদিন বদলাও\n3 = 👤 Gender বদলাও\n4 = 💭 Note বদলাও\n5 = 👤 প্রোফাইলে যাও\n\nসংখ্যাটা লেখো:');
+  if(c==='1')changeName();
+  else if(c==='2'){
+   let b=prompt('নতুন জন্মদিন লেখো (YYYY-MM-DD):',user.birthday||'');
+   if(b){await db.ref('users/'+userKey(user.mobile)+'/birthday').set(b);
+    user.birthday=b;localStorage.setItem('cbd_user',JSON.stringify(user));alert('🎂 জন্মদিন বদলে গেছে ✅')}
+  }
+  else if(c==='3'){
+   let g=prompt('Gender লেখো: Male / Female / Other',user.gender||'');
+   if(g){await db.ref('users/'+userKey(user.mobile)+'/gender').set(g);
+    user.gender=g;localStorage.setItem('cbd_user',JSON.stringify(user));alert('👤 Gender বদলে গেছে ✅')}
+  }
+  else if(c==='4')addNote();
+  else if(c==='5')showPage('profile');
+ }
+ else if(type==='security'){
+  let c=prompt('🛡️ Login and security\n\n1 = 🔑 Password বদলাও\n2 = 🔐 Two-factor PIN '+(user.twoFactor?'বন্ধ করো':'চালু করো')+
+  '\n3 = 🔔 Login alerts '+(user.loginAlerts?'বন্ধ করো':'চালু করো')+
+  '\n4 = 📱 আমার তথ্য দেখো\n\nসংখ্যাটা লেখো:');
+  if(c==='1')changePassword();
+  else if(c==='2'){
+   if(user.twoFactor){
+    await db.ref('users/'+userKey(user.mobile)+'/twoFactor').set(false);
+    user.twoFactor=false;alert('🔐 Two-factor PIN বন্ধ হইছে');
+   }else{
+    let pin=prompt('৪ সংখ্যার গোপন PIN দাও:');
+    if(!pin||pin.length!==4)return alert('৪ সংখ্যার PIN দাও');
+    await db.ref('users/'+userKey(user.mobile)).update({twoFactor:true,securityPin:pin});
+    user.twoFactor=true;user.securityPin=pin;
+    alert('🔐 Two-factor PIN চালু হইছে ✅\nPIN টা মনে রেখো, কাউকে দিও না।');
+   }
+   localStorage.setItem('cbd_user',JSON.stringify(user));openAccount();
+  }
+  else if(c==='3'){
+   await db.ref('users/'+userKey(user.mobile)+'/loginAlerts').set(!user.loginAlerts);
+   user.loginAlerts=!user.loginAlerts;
+   localStorage.setItem('cbd_user',JSON.stringify(user));
+   alert(user.loginAlerts?'🔔 Login alerts চালু হইছে':'🔕 Login alerts বন্ধ হইছে');
+   openAccount();
+  }
+  else if(c==='4')settingAction('myInfo');
+ }
+ else if(type==='cross')
+  alert('👥 Cross-profile experiences\n\nএকই অ্যাকাউন্টে ConnectBD, Messenger, Threads, Instagram চলবে।');
+ else if(type==='info')settingAction('myInfo');
+ else if(type==='ads')
+  alert('📣 Ad preferences\n\nতোমার পছন্দ অনুযায়ী বিজ্ঞাপন দেখানো হবে।');
+ else if(type==='pay')openMonetize();
+}
+
+function toggleSeeMore(btn){
+ let b=document.getElementById('seeMoreBox');
+ let open=b.style.display==='none';
+ b.style.display=open?'block':'none';
+ btn.innerText=open?'See less':'See more';
+}
+function toggleMenuList(id,el){
+ let b=document.getElementById(id);
+ let open=b.style.display==='none';
+ b.style.display=open?'block':'none';
+ el.querySelector('span').innerText=open?'⌃':'⌄';
+}
+function monetizationData(){
+ let mine=allPosts.filter(p=>p.mobile===user.mobile);
+ let followers=Object.values(myRequests).filter(r=>r.status==='accepted').length;
+ let videos=mine.filter(p=>p.type==='video').length;
+ let engagement=mine.reduce((s,p)=>s+(p.likes?Object.keys(p.likes).length:0)+(p.comments?Object.keys(p.comments).length:0),0);
+ let steps=[
+  {done:!!user.profilePhoto,title:'প্রোফাইল ছবি দাও',desc:'প্রোফাইলে গিয়ে ক্যামেরা বাটনে চাপ দিয়ে ছবি দাও',action:"showPage('profile')"},
+  {done:!!user.coverPhoto,title:'কভার ছবি দাও',desc:'প্রোফাইলের উপরের কভারে ছবি দাও',action:"showPage('profile')"},
+  {done:followers>=5,title:'৫ জন Followers বানাও',desc:'এখন আছে '+followers+'/5 জন। বন্ধুদের রিকোয়েস্ট পাঠাও',action:"openSearch()"},
+  {done:mine.length>=5,title:'৫টা পোস্ট করো',desc:'এখন আছে '+mine.length+'/5টা পোস্ট',action:"showPage('home')"},
+  {done:videos>=3,title:'৩টা ভিডিও / Reels আপলোড করো',desc:'এখন আছে '+videos+'/3টা ভিডিও',action:"openEdits()"},
+  {done:engagement>=10,title:'১০টা Engagement পাও',desc:'লাইক+কমেন্ট মিলিয়ে এখন '+engagement+'/10',action:"showPage('home')"},
+  {done:!!user.payout,title:'Payout সেটআপ করো',desc:user.payout?('সেটআপ করা আছে: '+esc(user.payout)):'টাকা পাঠানোর জন্য Nagad / bKash নম্বর দাও',action:"setupPayout()"},
+  {done:!!user.monetizationPolicy,title:'Monetization Policy তে রাজি হও',desc:'নিজের বানানো কন্টেন্ট দিবা, অন্যের ভিডিও কপি করবা না',action:"agreeMonetization()"}
+ ];
+ let doneCount=steps.filter(s=>s.done).length;
+ return {mine,followers,videos,engagement,steps,doneCount,allDone:doneCount===steps.length};
+}
+function ring(done,total,color){
+ let p=Math.min(done/total*100,100);
+ return `<div class="circle" style="background:conic-gradient(${color} ${p}%,#3a3b3c ${p}%)">
+ <div style="width:80px;height:80px;border-radius:50%;background:#18191a;display:flex;align-items:center;justify-content:center">${done}/${total}</div></div>`;
+}
+function openDashboard(){
+ let d=monetizationData(),mine=d.mine,e=earningsData();
+ let weekAgo=Date.now()-7*24*60*60*1000;
+ let weekPosts=mine.filter(p=>p.time>weekAgo).length;
+ let weekVideos=mine.filter(p=>p.time>weekAgo&&p.type==='video').length;
+ let myComments=0,commentsGot=0;
+ allPosts.forEach(p=>{if(p.comments)Object.values(p.comments).forEach(c=>{if(c.mobile===user.mobile)myComments++})});
+ mine.forEach(p=>{commentsGot+=p.comments?Object.keys(p.comments).length:0});
+ let latest=mine[0];
+ dashboardBox.innerHTML=`
+ <div class="dashTabs">
+  <span onclick="document.getElementById('dashAnalytics').scrollIntoView()">Analytics</span>
+  <span onclick="document.getElementById('dashContent').scrollIntoView()">Content</span>
+  <span onclick="document.getElementById('dashCommunity').scrollIntoView()">Community</span>
+  <span onclick="openMonetize()">Monetize</span></div>
+ <div class="user" style="padding:14px 2px;cursor:pointer" onclick="showPage('profile')">
+  <div style="position:relative"><div class="avatar" style="width:56px;height:56px;font-size:23px">${avatarHTML(user)}</div>
+  <span style="position:absolute;right:-2px;bottom:-2px;background:#42b883;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:13px">✓</span></div>
+  <div><b style="font-size:19px">${esc(user.name)} ›</b>
+  <br><small style="color:#b0b3b8">${d.followers} followers</small></div></div>
+ <div class="card" style="border-radius:14px;cursor:pointer" onclick="openMonetize()">
+  📣 &nbsp;${user.monetizationActive?'Monetization Active আছে ✅ ব্যালেন্স ৳'+e.balance.toFixed(2):'Monetization Active করতে '+d.doneCount+'/'+d.steps.length+'টা পদক্ষেপ পূরণ হইছে। চাপ দাও ›'}</div>
+ <h2 style="margin:22px 0 4px">This week ›</h2>
+ <div class="circleRow">
+  <div>${ring(Math.min(weekPosts,10),10,'#1877F2')}Posts</div>
+  <div>${ring(Math.min(weekVideos,14),14,'#7b61ff')}Stories</div>
+  <div>${ring(Math.min(myComments,10),10,'#e7b6d9')}Comments</div></div>
+ <h2 id="dashAnalytics" style="margin:22px 0 10px">Analytics ›</h2>
+ <div class="dashTabs"><span class="on">30 days</span><span>7 days</span><span>Today</span></div>
+ <div class="statGrid">
+  <div class="statBox"><small>Views</small><h2>${e.totalViews} <span class="up">↑ ${e.totalViews?100:0}%</span></h2></div>
+  <div class="statBox"><small>Approximate earnings</small><h2>৳${e.balance.toFixed(2)} <span class="up">↑ 0%</span></h2></div>
+  <div class="statBox"><small>Engagement</small><h2>${d.engagement} <span class="up">↑ ${d.engagement?100:0}%</span></h2></div>
+  <div class="statBox"><small>Follows</small><h2>${d.followers} <span class="up">↑ ${d.followers?33:0}%</span></h2></div></div>
+ <h2 id="dashContent" style="margin:26px 0 4px">Content ›</h2>
+ <p style="color:#b0b3b8;margin-bottom:12px">Latest post</p>
+ ${latest?`<div style="display:grid;grid-template-columns:1.15fr 1fr;gap:12px">
+  <div class="card" style="margin:0">
+   <div class="user"><div class="avatar">${avatarHTML(user)}</div><b>${esc(user.name)}</b></div>
+   ${latest.text?`<p style="margin-top:12px">${esc(latest.text)}</p>`:''}
+   ${latest.media&&latest.type==='image'?`<img src="${latest.media}" style="width:100%;border-radius:10px;margin-top:10px">`:''}
+   ${latest.media&&latest.type==='video'?`<video src="${latest.media}" controls playsinline onplay="addView('${latest.id}')" style="width:100%;border-radius:10px;margin-top:10px"></video>`:''}
+   <p style="color:#b0b3b8;margin-top:10px">🌎 ${new Date(latest.time).toLocaleString()}</p></div>
+  <div>
+   <div class="statBox" style="margin-bottom:10px"><small>Views</small><h2>${latest.views||0}</h2></div>
+   <div class="statBox" style="margin-bottom:10px"><small>Approximate earnings</small><h2>৳${((latest.views||0)*0.01).toFixed(2)}</h2></div>
+   <div class="statBox" style="margin-bottom:10px"><small>Engagement</small><h2>${(latest.likes?Object.keys(latest.likes).length:0)+(latest.comments?Object.keys(latest.comments).length:0)}</h2></div>
+   <div class="statBox"><small>Follows</small><h2>0</h2></div></div></div>`
+ :`<div class="empty">এখনো কোনো পোস্ট নাই। পোস্ট করলে এখানে আসবে।</div>`}
+ <h2 id="dashCommunity" style="margin:26px 0 12px">Community ›</h2>
+ <div class="card" style="border-radius:14px">${commentsGot?'তোমার পোস্টে '+commentsGot+'টা কমেন্ট আছে। প্রোফাইলে গিয়ে উত্তর দাও।':'No comments to respond to right now.'}</div>
+ <h2 style="margin:26px 0 12px">Monetize ›</h2>
+ <div style="display:flex;gap:12px;overflow-x:auto">
+  <div class="statBox" style="min-width:175px;cursor:pointer" onclick="openMonetize()">🎬<br><br>
+   <small>Content monetization</small><h3 style="margin-top:8px">${user.monetizationActive?'✅ Active':d.doneCount+' of '+d.steps.length+' steps done'}</h3></div>
+  <div class="statBox" style="min-width:175px;cursor:pointer" onclick="openMonetize()">⭐<br><br>
+   <small>Stars</small><h3 style="margin-top:8px">${d.doneCount} of ${d.steps.length} criteria met</h3></div>
+  <div class="statBox" style="min-width:175px;cursor:pointer" onclick="openSubscription('ConnectBD Plus')">💎<br><br>
+   <small>Subscriptions</small><h3 style="margin-top:8px">See details</h3></div></div>
+ <h2 style="margin:26px 0 4px">Other</h2>
+ <div class="menuGrid">
+  <div onclick="creatorHelp('intelligence')">◎<br>Intelligence</div>
+  <div onclick="openSettings()">⚙️<br>Settings</div>
+  <div onclick="openHelpCentre()">🏠<br>Creator support</div>
+  <div onclick="creatorHelp('education')">📖<br>Creator education</div>
+  <div onclick="openSearch()">🔍<br>Creator explorer</div>
+  <div onclick="creatorHelp('tools')">💼<br>Other tools</div></div>
+ <h2 style="margin:28px 0 12px">Get personalized help</h2>
+ <span class="helpChip" onclick="creatorHelp('assistant')">✨ Ask creator assistant</span><br>
+ <span class="helpChip" onclick="openMonetize()">Am I eligible to monetize?</span><br>
+ <span class="helpChip" onclick="openMonetize()">Check my monetization status</span><br>
+ <span class="helpChip" onclick="creatorHelp('status')">Check my account status</span><br>
+ <span class="helpChip" onclick="creatorHelp('followers')">Turn views into followers</span><br>
+ <span class="helpChip" onclick="creatorHelp('performance')">How is my account performing?</span><br><br>`;
+ showPage('dashboard');
+}
+function openMonetize(){
+ let d=monetizationData(),e=earningsData();
+ let percent=Math.round(d.doneCount/d.steps.length*100);
+ monetizeBox.innerHTML=`
+ <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px">
+  <h2>Updates</h2><span style="color:#4599ff;cursor:pointer" onclick="showPage('groups')">See all</span></div>
+ <div class="card" style="border-radius:16px;margin-top:12px">
+  <h3>Join the ConnectBD for Creators group</h3>
+  <p style="color:#b0b3b8;margin-top:8px;line-height:1.5">Get monetization tips, strategies for reels and more from other creators on ConnectBD.</p>
+  <button class="btn" onclick="showPage('groups')">Group এ যাও</button></div>
+ <h2 id="monetizeSteps" style="margin:28px 0 6px">Monetization Active করার পদক্ষেপ</h2>
+ <p style="color:#b0b3b8;line-height:1.6">নিচের সবগুলো পদক্ষেপ একটা একটা করে পূরণ করো। যেটা বাকি আছে সেটায় চাপ দিলেই ওই জায়গায় নিয়ে যাবে। সব পূরণ হলে Active বাটন চালু হবে।</p>
+ <div class="card" style="border-radius:16px;margin-top:14px">
+  <div style="display:flex;justify-content:space-between"><b>তোমার অগ্রগতি</b><b style="color:#42d392">${d.doneCount}/${d.steps.length} (${percent}%)</b></div>
+  <div class="progressBar"><div style="width:${percent}%"></div></div>
+  <p style="color:#b0b3b8">${user.monetizationActive?'✅ Monetization Active আছে। এখন ভিডিওতে views আসলেই earnings বাড়বে।':d.allDone?'সব পদক্ষেপ পূরণ হইছে 🎉 এখন নিচের বাটনে চাপ দিয়ে Active করো।':'আর '+(d.steps.length-d.doneCount)+'টা পদক্ষেপ বাকি আছে।'}</p>
+ </div>
+ ${d.steps.map((s,i)=>`
+ <div class="stepRow" onclick="${s.action}">
+  <div class="stepIcon" style="background:${s.done?'#42d392':'#3a3b3c'}">${s.done?'✓':(i+1)}</div>
+  <div style="flex:1"><b style="font-size:17px">${s.title}</b>
+  <p style="color:#b0b3b8;margin-top:4px;line-height:1.4">${s.desc}</p></div>
+  <span style="font-size:26px;color:${s.done?'#42d392':'#b0b3b8'}">${s.done?'✅':'›'}</span>
+ </div>`).join('')}
+ <button class="btn" style="padding:16px;font-size:18px;border-radius:30px;background:${user.monetizationActive?'#42d392':'#1877F2'}"
+  ${(!d.allDone||user.monetizationActive)?'disabled':''} onclick="activateMonetization()">
+  ${user.monetizationActive?'✅ Monetization Active আছে':d.allDone?'💰 Monetization Active করো':'আগে সব পদক্ষেপ পূরণ করো'}</button>
+ <h2 style="margin:30px 0 12px">💰 আমার আয়</h2>
+ <div class="statGrid">
+  <div class="statBox"><small>মোট ভিউ</small><h2>👁️ ${e.totalViews.toLocaleString()}</h2><small>১০০০ ভিউ = ১০ টাকা</small></div>
+  <div class="statBox"><small>মোট আয়</small><h2 style="color:#42d392">৳${e.totalEarned.toFixed(2)}</h2><small>তুলছো: ৳${e.withdrawn.toFixed(2)}</small></div>
+  <div class="statBox" style="grid-column:span 2"><small>Withdraw করার মতো ব্যালেন্স</small>
+   <h2 style="color:#42d392;font-size:32px">৳${e.balance.toFixed(2)}</h2>
+   <small>${e.canWithdraw?'✅ Withdraw করা যাবে':'সর্বনিম্ন ৫২০ টাকা লাগবে। আরো ৳'+(520-e.balance).toFixed(2)+' হলেই Withdraw অপশন আসবে (আরো '+Math.ceil((520-e.balance)/0.01).toLocaleString()+' ভিউ লাগবে)'}</small></div>
+ </div>
+ ${e.canWithdraw?`
+ <div class="card" style="border-radius:16px;margin-top:16px;border:1px solid #42d392">
+  <h2>🏧 টাকা Withdraw করো</h2>
+  <p style="color:#b0b3b8;margin:8px 0 14px">কোনটায় টাকা নিবা সিলেক্ট করো, নম্বর দাও, কত টাকা তুলবা লেখো।</p>
+  <select id="withdrawMethod" class="withdrawInput">
+   <option value="Nagad">🟠 Nagad</option>
+   <option value="bKash">🩷 bKash</option>
+  </select>
+  <input id="withdrawNumber" type="tel" class="withdrawInput" placeholder="Nagad / bKash নম্বর (11 সংখ্যা)">
+  <input id="withdrawAmount" type="number" class="withdrawInput" placeholder="কত টাকা তুলবা? (সর্বনিম্ন ৫২০)">
+  <button class="btn" style="padding:16px;font-size:18px;border-radius:30px;background:#42d392;color:#000" onclick="submitWithdraw()">✅ Submit Withdraw</button>
+ </div>`:''}
+ <h2 style="margin:30px 0 6px">Monetization programs</h2>
+ <div class="monetizeRow" onclick="creatorHelp('ads')"><span style="font-size:34px">🤝</span>
+  <div style="flex:1"><b style="font-size:19px">Partnership ads</b>
+  <p style="color:#e4e6eb;margin-top:5px">View and manage your partner permissions.</p>
+  <small style="color:#b0b3b8">Ready to set up</small></div><span style="font-size:28px">›</span></div>
+ <div class="monetizeRow" onclick="document.getElementById('monetizeSteps').scrollIntoView()"><span style="font-size:34px">🎬</span>
+  <div style="flex:1"><b style="font-size:19px">Content monetization</b>
+  <p style="color:#e4e6eb;margin-top:5px">Earn money from ConnectBD on well-performing content.</p>
+  <small style="color:#b0b3b8">${user.monetizationActive?'✅ Active':d.doneCount+' of '+d.steps.length+' steps done'}</small></div>
+  <span style="font-size:28px">›</span></div>
+ <div class="monetizeRow" onclick="creatorHelp('stars')"><span style="font-size:34px">⭐</span>
+  <div style="flex:1"><b style="font-size:19px">Stars</b>
+  <p style="color:#e4e6eb;margin-top:5px">Let your audience support you by sending stars and gifts.</p>
+  <small style="color:#b0b3b8">${d.doneCount} of ${d.steps.length} criteria met</small></div>
+  <span style="font-size:28px">›</span></div>
+ <div class="monetizeRow" onclick="openSubscription('ConnectBD Plus')"><span style="font-size:34px">💎</span>
+  <div style="flex:1"><b style="font-size:19px">Subscriptions</b>
+  <p style="color:#e4e6eb;margin-top:5px">Let your audience support your work with monthly payments.</p></div>
+  <span style="font-size:28px">›</span></div>
+ <h2 style="margin:26px 0 12px">Earning on ConnectBD</h2>
+ <div class="statGrid">
+  <div class="statBox"><small>Approximate earnings</small><h2>৳${e.balance.toFixed(2)}</h2></div>
+  <div class="statBox"><small>Followers</small><h2>${d.followers}</h2></div>
+  <div class="statBox"><small>Total posts</small><h2>${d.mine.length}</h2></div>
+  <div class="statBox"><small>Engagement</small><h2>${d.engagement}</h2></div>
+ </div>
+ <div class="card" style="border-radius:16px;margin-top:16px">
+  <b>💡 টাকা কিভাবে পাবা?</b>
+  <p style="color:#b0b3b8;line-height:1.7;margin-top:8px">
+  ১. Monetization Active করো<br>
+  ২. নিজের বানানো ভিডিও নিয়মিত আপলোড করো<br>
+  ৩. ভিডিওতে ১০০০ ভিউ হলেই ১০ টাকা পাবা<br>
+  ৪. ব্যালেন্স ৫২০ টাকা হলেই এখানে Withdraw অপশন আসবে<br>
+  ৫. Nagad সিলেক্ট করে নম্বর আর পরিমাণ দিয়ে Submit করো<br>
+  ৬. সমস্যা হলে কল/WhatsApp: 01905721090</p></div>
+ <br><br>`;
+ showPage('monetize');
+}
+async function setupPayout(){
+ let method=prompt('কোনটায় টাকা নিবা? লেখো: Nagad অথবা bKash','Nagad');
+ if(!method)return;
+ let number=prompt(method+' নম্বরটা দাও (11 সংখ্যার):');
+ if(!number||number.trim().length<11)return alert('সঠিক 11 সংখ্যার নম্বর দাও');
+ let payout=method.trim()+' '+number.trim();
+ await db.ref('users/'+userKey(user.mobile)+'/payout').set(payout);
+ user.payout=payout;localStorage.setItem('cbd_user',JSON.stringify(user));
+ alert('Payout সেটআপ হয়ে গেছে ✅');openMonetize();
+}
+async function agreeMonetization(){
+ let ok=confirm('Monetization Policy:\n\n১. নিজের বানানো কন্টেন্ট দিতে হবে\n২. অন্যের ভিডিও কপি করা যাবে না\n৩. খারাপ/ভুয়া কন্টেন্ট দেওয়া যাবে না\n৪. নিয়ম ভাঙলে Monetization বন্ধ হয়ে যাবে\n\nতুমি কি রাজি?');
+ if(!ok)return;
+ await db.ref('users/'+userKey(user.mobile)+'/monetizationPolicy').set(true);
+ user.monetizationPolicy=true;localStorage.setItem('cbd_user',JSON.stringify(user));
+ alert('Policy তে রাজি হইছো ✅');openMonetize();
+}
+async function activateMonetization(){
+ let d=monetizationData();
+ if(!d.allDone)return alert('আগে সব পদক্ষেপ পূরণ করো');
+ await db.ref('users/'+userKey(user.mobile)+'/monetizationActive').set(true);
+ await db.ref('users/'+userKey(user.mobile)+'/monetizationDate').set(new Date().toISOString());
+ user.monetizationActive=true;localStorage.setItem('cbd_user',JSON.stringify(user));
+ refreshMyUI();
+ alert('🎉 অভিনন্দন!\nতোমার Monetization Active হয়ে গেছে ✅\n১০০০ ভিউ = ১০ টাকা। ব্যালেন্স ৫২০ টাকা হলেই Withdraw করতে পারবা।');
+ openMonetize();
+}
+function creatorHelp(topic){
+ let d=monetizationData(),e=earningsData();
+ let msgs={
+  assistant:'প্রতিদিন ১টা করে ভিডিও পোস্ট করো, বন্ধুদের কমেন্টের উত্তর দাও, তাহলেই রিচ বাড়বে।',
+  status:'তোমার অ্যাকাউন্ট ঠিক আছে ✅ কোনো restriction নাই।',
+  followers:'ভিডিওর প্রথম ৩ সেকেন্ডে আকর্ষণীয় কিছু রাখো, ক্যাপশনে প্রশ্ন করো, তাহলে views থেকে followers আসবে।',
+  performance:'তোমার মোট পোস্ট: '+d.mine.length+'\nFollowers: '+d.followers+'\nমোট ভিউ: '+e.totalViews+'\nব্যালেন্স: ৳'+e.balance.toFixed(2),
+  intelligence:'তোমার দর্শকরা ভিডিও বেশি পছন্দ করে। সপ্তাহে অন্তত ৩টা Reels দাও।',
+  education:'ভালো ভিডিওর নিয়ম: পরিষ্কার আলো, ছোট ক্যাপশন, প্রতিদিন একই সময়ে পোস্ট।',
+  tools:'Other tools: Dashboard, Saved, Memories, Marketplace, Groups সব Menu তে আছে।',
+  ads:'Partnership ads এর জন্য আগে Monetization Active করো, তারপর এখানে সেটআপ আসবে।',
+  stars:'Stars পেতে Monetization এর সব পদক্ষেপ পূরণ করো। এখন '+d.doneCount+'/'+d.steps.length+'টা হইছে।'
+ };
+ alert(msgs[topic]||msgs.assistant);
+}
+function openMemories(){
+ let mine=allPosts.filter(p=>p.mobile===user.mobile);
+ memoriesBox.innerHTML=mine.length?mine.map(postHTML).join(''):
+ `<div class="empty">এখনো কোনো Memory নাই।<br>পোস্ট করলে পুরনো পোস্ট এখানে আসবে।</div>`;
+ showPage('memories');
+}
+function savePost(id){
+ let saved=JSON.parse(localStorage.getItem('cbd_saved')||'[]');
+ if(!saved.includes(id))saved.push(id);
+ localStorage.setItem('cbd_saved',JSON.stringify(saved));
+ alert('Saved ✅ Menu → Saved এ গেলে পাবা');
+}
+function openSaved(){
+ let saved=JSON.parse(localStorage.getItem('cbd_saved')||'[]');
+ let list=allPosts.filter(p=>saved.includes(p.id));
+ savedBox.innerHTML=list.length?list.map(postHTML).join(''):
+ `<div class="empty">কিছু Save করা নাই।<br>পোস্টের নিচে 🔖 Save চাপ দিলে এখানে আসবে।</div>`;
+ showPage('saved');
+}
+async function createGroup(){
+ let n=groupName.value.trim();if(!n)return alert('Group এর নাম দাও');
+ if(hasBadWord(n)){checkBadWords(n,'Group নাম');return}
+ await db.ref('groups').push({name:n,owner:user.name,mobile:user.mobile,time:Date.now()});
+ groupName.value='';alert('Group তৈরি হয়ে গেছে ✅');loadGroups();
+}
+async function loadGroups(){
+ let s=await db.ref('groups').once('value');let list=Object.values(s.val()||{}).reverse();
+ groupsBox.innerHTML=list.length?list.map(g=>`<div class="card"><h3>👥 ${esc(g.name)}</h3>
+ <p style="color:#b0b3b8;margin-top:6px">তৈরি করেছে ${esc(g.owner)}</p>
+ <button class="btn" onclick="this.innerText='✅ Joined'">Join Group</button></div>`).join(''):
+ `<div class="empty">এখনো কোনো Group নাই। প্রথমটা তুমি বানাও।</div>`;
+}
+async function createProduct(){
+ let n=productName.value.trim(),p=productPrice.value.trim();
+ if(!n||!p)return alert('জিনিসের নাম আর দাম দাও');
+ if(hasBadWord(n)){checkBadWords(n,'Marketplace');return}
+ await db.ref('products').push({name:n,price:p,seller:user.name,mobile:user.mobile,time:Date.now()});
+ productName.value='';productPrice.value='';alert('Marketplace এ পোস্ট হয়ে গেছে ✅');loadProducts();
+}
+async function loadProducts(){
+ let s=await db.ref('products').once('value');let list=Object.values(s.val()||{}).reverse();
+ productsBox.innerHTML=list.length?list.map(p=>`<div class="card"><h3>🏪 ${esc(p.name)}</h3>
+ <h2 style="color:#42b883;margin:8px 0">৳ ${esc(p.price)}</h2>
+ <p style="color:#b0b3b8">বিক্রেতা: ${esc(p.seller)} • ${esc(p.mobile)}</p>
+ <button class="btn" onclick="window.open('https://wa.me/88${esc(p.mobile)}','_blank')">WhatsApp এ মেসেজ দাও</button></div>`).join(''):
+ `<div class="empty">Marketplace ফাঁকা।<br>কিছু বিক্রি করতে চাইলে উপরে পোস্ট করো।</div>`;
+}
+async function createFbPage(){
+ let n=pageName.value.trim();if(!n)return alert('Page এর নাম দাও');
+ if(hasBadWord(n)){checkBadWords(n,'Page নাম');return}
+ await db.ref('pages').push({name:n,owner:user.name,mobile:user.mobile,time:Date.now()});
+ pageName.value='';alert('Page তৈরি হয়ে গেছে ✅');loadPages();
+}
+async function loadPages(){
+ let s=await db.ref('pages').once('value');let list=Object.values(s.val()||{}).reverse();
+ pagesBox.innerHTML=list.length?list.map(p=>`<div class="card"><div class="user">
+ <div class="avatar">${esc(p.name[0])}</div><div><b>${esc(p.name)}</b>
+ <br><small style="color:#b0b3b8">Page • ${esc(p.owner)}</small></div></div>
+ <button class="btn" onclick="this.innerText='✅ Following'">Follow</button></div>`).join(''):
+ `<div class="empty">এখনো কোনো Page নাই।</div>`;
+}
+function reportProblem(){
+ let t=prompt('কি সমস্যা হইছে লেখো:');if(!t)return;
+ db.ref('reports').push({name:user.name,mobile:user.mobile,text:t,time:Date.now()});
+ alert('Report পাঠানো হয়ে গেছে ✅');
+}
+async function changeName(){
+ let n=prompt('নতুন নাম লেখো:',user.name);if(!n)return;
+ if(hasBadWord(n)){checkBadWords(n,'নাম');return}
+ await db.ref('users/'+userKey(user.mobile)+'/name').set(n.trim());
+ await db.ref('users/'+userKey(user.mobile)+'/nameLower').set(n.trim().toLowerCase());
+ user.name=n.trim();localStorage.setItem('cbd_user',JSON.stringify(user));
+ refreshMyUI();alert('নাম বদলে গেছে ✅');
+}
+async function changePassword(){
+ let p=prompt('নতুন Password দাও (কমপক্ষে 6 অক্ষর):');
+ if(!p||p.length<6)return alert('Password কমপক্ষে 6 অক্ষরের দাও');
+ await db.ref('users/'+userKey(user.mobile)+'/password').set(p);
+ user.password=p;localStorage.setItem('cbd_user',JSON.stringify(user));
+ alert('Password বদলে গেছে ✅');
+}
+function openSubscription(plan){
+ subscriptionBox.innerHTML=`<div class="card" style="text-align:center;padding:35px 18px">
+ <div style="font-size:60px">${plan.includes('Plus')?'💎':'①'}</div>
+ <h1 style="margin:14px 0">${plan}</h1>
+ <p style="color:#b0b3b8;line-height:1.7">বিশেষ ব্যাজ, বেশি রিচ আর প্রিমিয়াম ফিচার।<br>এখন সবার জন্য ফ্রি ট্রায়াল।</p>
+ <h2 style="color:#42b883;margin:18px 0">৳0 / মাস</h2>
+ <button class="btn" onclick="subscribePlan('${plan}')">Activate করো</button></div>`;
+ showPage('subscription');
+}
+async function subscribePlan(plan){
+ await db.ref('users/'+userKey(user.mobile)+'/subscription').set(plan);
+ user.subscription=plan;localStorage.setItem('cbd_user',JSON.stringify(user));refreshMyUI();
+ alert(plan+' চালু হয়ে গেছে ✅');
+}
+function openEdits(){
+ showPage('home');
+ setTimeout(()=>postImg.click(),300);
+ alert('ভিডিও বাছাই করো, পোস্ট করলেই Reels এ যাবে 🎬');
+}
+function openThreads(){
+ let list=allPosts.filter(p=>p.type==='text'&&!p.archived&&!p.trashed);
+ threadsBox.innerHTML=list.length?list.map(postHTML).join(''):
+ `<div class="empty">Threads এ এখনো লেখা পোস্ট নাই।</div>`;
+ showPage('threads');
+}
+function openInstagram(){
+ let list=allPosts.filter(p=>p.type==='image'&&!p.archived&&!p.trashed);
+ instagramBox.innerHTML=list.length?
+ `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px">`+
+ list.map(p=>`<img src="${p.media}" style="width:100%;height:120px;object-fit:cover;border-radius:6px">`).join('')+`</div>`:
+ `<div class="empty">Instagram এ এখনো ছবি নাই।<br>ছবি পোস্ট করলে এখানে গ্রিডে আসবে।</div>`;
+ showPage('instagram');
+}
+startApp();
+</script></body></html>
