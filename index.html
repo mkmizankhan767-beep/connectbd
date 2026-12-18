@@ -130,6 +130,24 @@
 .accItem span{font-size:26px;width:32px;text-align:center}
 .accItem i{margin-left:auto;font-style:normal;color:#b0b3b8;font-size:24px}
 .recBadge{background:#263951;color:#6cb2ff;padding:4px 12px;border-radius:20px;font-size:13px;display:inline-block;margin-top:6px}
+.msgRow{display:flex;align-items:flex-end;gap:6px;margin:7px 0}
+.msgBubble{padding:11px 15px;border-radius:20px;max-width:75%;cursor:pointer;word-break:break-word}
+.replyQuote{background:rgba(255,255,255,.15);border-left:3px solid #fff;padding:7px 10px;border-radius:10px;margin-bottom:7px;font-size:14px;opacity:.9}
+.tick{font-size:13px;color:#b0b3b8;margin-left:5px}
+.tickSeen{color:#4599ff;font-weight:bold}
+.seenAvatar{width:18px;height:18px;border-radius:50%;overflow:hidden;background:#1877F2;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold}
+.seenAvatar img{width:100%;height:100%;object-fit:cover}
+.typingDots{display:inline-flex;gap:4px;background:#3a3b3c;padding:14px 16px;border-radius:20px}
+.typingDots span{width:8px;height:8px;background:#b0b3b8;border-radius:50%;animation:typingBounce 1.2s infinite}
+.typingDots span:nth-child(2){animation-delay:.2s}
+.typingDots span:nth-child(3){animation-delay:.4s}
+@keyframes typingBounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+#replyBar{display:none;align-items:center;gap:10px;background:#242526;border-radius:14px;padding:10px 14px;margin:6px 2px}
+#notiSheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:750;display:none}
+.notiSheetBox{position:absolute;left:0;right:0;bottom:0;background:#242526;border-radius:22px 22px 0 0;padding:14px 18px 30px;max-height:88vh;overflow-y:auto}
+.notiMenuItem{display:flex;gap:16px;align-items:center;padding:16px 0;cursor:pointer}
+.notiMenuIcon{width:46px;height:46px;border-radius:50%;background:#3a3b3c;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.notiMenuItem b{font-size:18px}.notiMenuItem p{color:#b0b3b8;margin-top:3px}
 </style></head><body>
 
 <div id="splash" onclick="closeSplash()"><video id="splashVideo" src="loading.mp4" autoplay muted playsinline></video><p>Skip</p></div>
@@ -282,6 +300,23 @@ style="flex:1;padding:14px 18px;background:#242526;border:none;border-radius:30p
 <h2 style="margin:16px 4px">Your posts</h2><div id="myPosts"></div>
 </div>
 
+<div id="userProfile" class="page">
+<div style="display:flex;align-items:center;gap:12px;padding:8px 2px">
+<span style="font-size:28px;cursor:pointer" onclick="showPage('home')">‹</span>
+<h2 id="upTitle" style="flex:1"></h2>
+<span style="font-size:24px;cursor:pointer" onclick="openSearch()">🔍</span></div>
+<div class="cover" id="upCover"></div>
+<div class="profilePicWrap">
+<div class="songBubble" id="upNote">Share a song...</div>
+<div class="profilePic" id="upAvatar">C</div></div>
+<h1 id="upName" style="margin:14px 4px 6px;font-size:32px"></h1>
+<p style="margin:0 4px;color:#e4e6eb"><b id="upFollowers">0</b> followers • <b id="upFollowing">0</b> following</p>
+<p id="upInfo" style="margin:10px 4px;color:#b0b3b8;line-height:1.7"></p>
+<div id="upButtons" style="display:flex;gap:10px;margin:14px 0"></div>
+<h2 style="margin:16px 4px">Posts</h2>
+<div id="upPosts"></div>
+</div>
+
 <div id="noti" class="page"><h2 style="margin:10px 4px">Notifications</h2><div id="notiList"></div></div>
 
 <div id="chat" class="page">
@@ -299,11 +334,19 @@ style="width:100%;padding:13px 16px;background:#242526;border:none;border-radius
 <span style="font-size:24px;cursor:pointer" onclick="startCall(false)">📞</span>
 <span style="font-size:26px;cursor:pointer" onclick="startCall(true)">🎥</span></div>
 <div id="chatBox" style="height:calc(100vh - 245px);overflow-y:auto;padding:14px 4px"></div>
+<div id="typingBox" style="display:none;padding:4px 6px;align-items:center;gap:8px">
+<div class="avatar" id="typingAvatar" style="width:30px;height:30px;font-size:14px">C</div>
+<div class="typingDots"><span></span><span></span><span></span></div>
+<small id="typingText" style="color:#b0b3b8"></small></div>
+<div id="replyBar">
+<div style="flex:1"><small style="color:#4599ff" id="replyToName"></small>
+<p id="replyToText" style="color:#b0b3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></p></div>
+<span style="font-size:24px;cursor:pointer" onclick="cancelReply()">✕</span></div>
 <div style="display:flex;align-items:center;gap:8px;padding:8px 2px">
 <span style="font-size:28px;color:#1877F2;cursor:pointer" onclick="chatMedia.click()">⊕</span>
 <span style="font-size:26px;cursor:pointer" onclick="chatMedia.click()">🖼️</span>
 <input type="file" id="chatMedia" accept="image/*,video/*" style="display:none" onchange="sendChatMedia(this)">
-<input id="chatInput" placeholder="Aa" onkeydown="if(event.key==='Enter')sendMsg()"
+<input id="chatInput" placeholder="Aa" onkeydown="if(event.key==='Enter')sendMsg()" oninput="sendTyping()"
 style="flex:1;padding:13px 16px;background:#242526;border:none;border-radius:30px;color:#fff;outline:none">
 <span style="font-size:28px;color:#1877F2;cursor:pointer" onclick="sendMsg()">➤</span></div></div>
 <div id="callScreen" style="display:none;position:fixed;inset:0;background:#000;z-index:500">
@@ -554,12 +597,30 @@ style="flex:1;padding:13px 16px;background:#242526;border:none;border-radius:30p
 </div>
 </div></div>
 
+<div id="notiSheet" onclick="if(event.target===this)closeNotiMenu()">
+<div class="notiSheetBox">
+<div style="width:45px;height:5px;background:#555;border-radius:10px;margin:0 auto 18px"></div>
+<div style="text-align:center">
+<div class="avatar" id="notiMenuAvatar" style="width:72px;height:72px;font-size:30px;margin:0 auto">C</div>
+<p id="notiMenuText" style="margin:14px 10px 8px;font-size:17px;line-height:1.5"></p></div>
+<div class="notiMenuItem" onclick="notiMenuAction('more')">
+<span class="notiMenuIcon">⬆️</span><div><b>Show more</b><p>More of your notifications will be like this.</p></div></div>
+<div class="notiMenuItem" onclick="notiMenuAction('less')">
+<span class="notiMenuIcon">⬇️</span><div><b>Show less</b><p>Fewer of your notifications will be like this.</p></div></div>
+<div class="notiMenuItem" onclick="notiMenuAction('delete')">
+<span class="notiMenuIcon">✕</span><div><b>Delete this notification</b></div></div>
+<div class="notiMenuItem" onclick="notiMenuAction('reportUser')">
+<span class="notiMenuIcon">❗</span><div><b id="notiReportLabel">Report</b></div></div>
+<div class="notiMenuItem" onclick="notiMenuAction('reportIssue')">
+<span class="notiMenuIcon">❗</span><div><b>Report issue to Notifications Team</b></div></div>
+</div></div>
+
 <div class="fbBottom">
 <span onclick="showPage('home')">🏠</span>
 <span onclick="showPage('reels')">🎬</span>
 <span onclick="showPage('friends')">👥</span>
 <span onclick="showPage('profile')"><span class="bottomAvatar" id="bottomAvatar">C</span></span>
-<span onclick="showPage('noti')">🔔<sup class="badge" id="notiBadge" style="display:none">0</sup></span>
+<span onclick="openNotifications()">🔔<sup class="badge" id="notiBadge" style="display:none">0</sup></span>
 <span onclick="showPage('menu')" style="font-size:28px">☰</span>
 </div></div>
 
@@ -614,6 +675,115 @@ async function login(){
 function logout(){localStorage.removeItem('cbd_user');localStorage.removeItem('cbd_lastPage');location.reload()}
 function showBanned(){
  document.body.innerHTML='<div style="text-align:center;padding:90px 25px"><div style="font-size:70px">🚫</div><h1 style="margin:18px 0">তোমার অ্যাকাউন্ট বন্ধ করা হইছে</h1><p style="color:#b0b3b8;line-height:1.7">ConnectBD এর নিয়ম ভাঙার কারণে তোমার অ্যাকাউন্ট Ban করা হইছে।<br><br>যোগাযোগ: 01905721090</p></div>';
+}
+function openUserProfile(mobile){
+ if(mobile===user.mobile){showPage('profile');return}
+ let u=allUsersData[userKey(mobile)];
+ if(!u)return alert('এই ইউজারকে পাওয়া যাচ্ছে না');
+ showPage('userProfile');
+ upTitle.innerText=u.name;
+ upName.innerText=u.name;
+ upAvatar.innerHTML=avatarHTML(u);
+ upCover.innerHTML=u.coverPhoto?`<img src="${u.coverPhoto}">`:'';
+ upNote.innerText=u.note?('💭 '+u.note):'Share a song...';
+ upInfo.innerHTML=[
+  u.gender?'👤 '+esc(u.gender):'',
+  u.birthday?'🎂 '+esc(u.birthday):'',
+  u.subscription?'💎 '+esc(u.subscription):'',
+  u.monetizationActive?'💰 Monetization Active':'',
+  '📍 বাংলাদেশ'
+ ].filter(Boolean).join('<br>');
+ db.ref('requests/'+userKey(mobile)).once('value',s=>{
+  upFollowers.innerText=Object.values(s.val()||{}).filter(r=>r.status==='accepted').length;
+ });
+ db.ref('sentRequests/'+userKey(mobile)).once('value',s=>{
+  upFollowing.innerText=Object.values(s.val()||{}).filter(r=>r.status==='accepted').length;
+ });
+ let isFriend=myFriends().some(f=>f.mobile===mobile);
+ upButtons.innerHTML=`
+  <div style="flex:1.2;display:flex">${requestBtn(u)}</div>
+  <button class="btn" style="margin:0;flex:1;background:#3a3b3c" onclick="openChat('${esc(mobile)}')">💬 Message</button>
+  ${isFriend?`<button class="btn" style="margin:0;flex:.5;background:#3a3b3c" onclick="openChat('${esc(mobile)}');setTimeout(()=>startCall(true),500)">🎥</button>`:''}`;
+ let theirPosts=allPosts.filter(p=>
+  p.mobile===mobile&&!p.archived&&!p.trashed&&p.privacy!=='onlyMe');
+ upPosts.innerHTML=theirPosts.length?theirPosts.map(postHTML).join(''):
+ `<div class="empty">${esc(u.name)} এখনো কিছু আপলোড করে নাই।</div>`;
+ window.scrollTo(0,0);
+}
+let currentNoti=null;
+function openNotiMenu(type,key){
+ if(type==='saved'){
+  let list=JSON.parse(localStorage.getItem('cbd_notis')||'[]');
+  let n=list[key];if(!n)return;
+  // টাইটেল থেকে নাম বের করা, যেমন "💬 Mizan Vai"
+  let name=n.title.replace(/^[^\w\u0980-\u09FF]+/,'').trim();
+  let sender=Object.values(allUsersData).find(u=>u.name===name);
+  currentNoti={type:type,index:key,title:n.title,body:n.body,
+   name:name||'ConnectBD',mobile:sender?sender.mobile:''};
+ }else{
+  let r=myRequests[userKey(key)];if(!r)return;
+  currentNoti={type:type,mobile:key,name:r.fromName,
+   title:r.fromName+' sent you a friend request.',body:''};
+ }
+ let person=currentNoti.mobile
+  ?(allUsersData[userKey(currentNoti.mobile)]||{name:currentNoti.name})
+  :{name:currentNoti.name};
+ notiMenuAvatar.innerHTML=avatarHTML(person);
+ notiMenuText.innerText=currentNoti.title+(currentNoti.body?' '+currentNoti.body:'');
+ notiReportLabel.innerText='Report '+currentNoti.name;
+ notiSheet.style.display='block';
+}
+function closeNotiMenu(){
+ notiSheet.style.display='none';
+ currentNoti=null;
+}
+async function notiMenuAction(action){
+ if(!currentNoti)return;
+ let n=currentNoti;
+ closeNotiMenu();
+ if(action==='more'||action==='less'){
+  let pref=JSON.parse(localStorage.getItem('cbd_noti_pref')||'{}');
+  pref[n.title]=action;
+  localStorage.setItem('cbd_noti_pref',JSON.stringify(pref));
+  alert(action==='more'
+   ?'⬆️ ঠিক আছে, এই ধরনের নোটিফিকেশন বেশি দেখানো হবে'
+   :'⬇️ ঠিক আছে, এই ধরনের নোটিফিকেশন আর আসবে না');
+ }
+ else if(action==='delete'){
+  if(n.type==='saved'){
+   let list=JSON.parse(localStorage.getItem('cbd_notis')||'[]');
+   list.splice(n.index,1);
+   localStorage.setItem('cbd_notis',JSON.stringify(list));
+   renderNoti();
+   alert('নোটিফিকেশন মুছে গেছে 🗑️');
+  }else{
+   if(!confirm(n.name+' এর রিকোয়েস্টের নোটিফিকেশন মুছবা?'))return;
+   await db.ref('requests/'+userKey(user.mobile)+'/'+userKey(n.mobile)).remove();
+   alert('নোটিফিকেশন মুছে গেছে 🗑️');
+  }
+ }
+ else if(action==='reportUser'){
+  let reason=prompt(n.name+' কে কেন Report করছো?\n\n1 = 🤬 গালাগালি\n2 = 🖼️ খারাপ ছবি/ভিডিও\n3 = 😡 হয়রানি\n4 = 🎭 ভুয়া অ্যাকাউন্ট\n\nসংখ্যাটা লেখো:');
+  let reasons={'1':'গালাগালি','2':'খারাপ ছবি/ভিডিও','3':'হয়রানি','4':'ভুয়া অ্যাকাউন্ট'};
+  if(!reasons[reason])return;
+  await db.ref('reports').push({
+   reporterName:user.name,reporterMobile:user.mobile,
+   name:n.name,mobile:n.mobile||'',
+   text:'⚠️ নোটিফিকেশন থেকে Report: '+reasons[reason],
+   time:Date.now()
+  });
+  alert('⚠️ Report পাঠানো হয়ে গেছে। অ্যাডমিন দেখে ব্যবস্থা নিবে।');
+ }
+ else if(action==='reportIssue'){
+  let issue=prompt('নোটিফিকেশনে কি সমস্যা হইছে লেখো:');
+  if(!issue)return;
+  await db.ref('reports').push({
+   name:user.name,mobile:user.mobile,
+   text:'🛟 Notifications Team: '+issue,
+   time:Date.now()
+  });
+  alert('🛟 সমস্যাটা পাঠানো হয়ে গেছে। ধন্যবাদ!');
+ }
 }
 function startApp(){
  if(!user)return;
@@ -690,13 +860,17 @@ function updateCounts(){
 function showPage(id){
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
  document.getElementById(id).classList.add('active');
- localStorage.setItem('cbd_lastPage',id);
+ if(id!=='userProfile')localStorage.setItem('cbd_lastPage',id);
  headerTitle.innerText=id==='menu'?'Menu':id==='profile'?user.name:'ConnectBD';
  headerTitle.style.fontSize=(id==='menu'||id==='profile')?'24px':'30px';
  if(id==='groups')loadGroups();
  if(id==='marketplace')loadProducts();
  if(id==='createPage')loadPages();
- if(id==='noti')renderNoti();
+ if(id==='noti'){
+  localStorage.setItem('cbd_noti_unread','0');
+  updateNotiBadge();
+  renderNoti();
+ }
  window.scrollTo(0,0);
 }
 function postHTML(p){
@@ -706,8 +880,8 @@ function postHTML(p){
  let comments=p.comments?Object.entries(p.comments):[];
  let isMine=p.mobile===user.mobile;
  return `<div class="card post">
- <div class="user"><div class="avatar">${avatarHTML(author)}</div>
- <div style="flex:1"><b>${esc(p.name)}</b><br><small style="color:#b0b3b8">${new Date(p.time).toLocaleString()} • 🌎${p.edited?' • Edited':''}</small></div>
+  <div class="user"><div class="avatar" style="cursor:pointer" onclick="openUserProfile('${esc(p.mobile)}')">${avatarHTML(author)}</div>
+ <div style="flex:1;cursor:pointer" onclick="openUserProfile('${esc(p.mobile)}')"><b>${esc(p.name)}</b><br><small style="color:#b0b3b8">${new Date(p.time).toLocaleString()} • 🌎${p.edited?' • Edited':''}</small></div>
  ${isMine?`<span style="font-size:24px;cursor:pointer;padding:4px 8px" onclick="postMenu('${p.id}')">•••</span>`:''}
  </div>
  ${p.text?`<p style="margin-top:10px">${esc(p.text)}</p>`:''}
@@ -840,15 +1014,27 @@ function openSearch(){
 function renderSearch(){
  let q=searchInput.value.trim().toLowerCase();
  let list=otherUsers().filter(u=>!q||u.name.toLowerCase().includes(q));
- searchResults.innerHTML=list.length?list.map(u=>`
+ searchResults.innerHTML=list.length?list.map(u=>{
+  let isFriend=myFriends().some(f=>f.mobile===u.mobile);
+  let incoming=myRequests[userKey(u.mobile)];
+  let buttons;
+  if(isFriend){
+   buttons=`<button class="addBtn" onclick="openChat('${esc(u.mobile)}')">💬 Message</button>`;
+  }else if(incoming&&incoming.status==='pending'){
+   buttons=`<button class="addBtn" onclick="answerRequest('${esc(u.mobile)}','accepted')">✅ Confirm</button>
+            <button class="removeBtn" onclick="answerRequest('${esc(u.mobile)}','rejected')">Delete</button>`;
+  }else{
+   buttons=`${requestBtn(u)}
+            <button class="removeBtn" onclick="openChat('${esc(u.mobile)}')">💬 Message</button>`;
+  }
+  return `
  <div class="card"><div class="user">
- <div class="avatar" style="width:58px;height:58px;font-size:24px">${avatarHTML(u)}</div>
- <div><b style="font-size:18px">${esc(u.name)}</b>
- <br><small style="color:#b0b3b8">${esc(u.gender||'ConnectBD User')}${u.monetizationActive?' • 💰 Monetized':''}</small></div></div>
- <div style="display:flex;gap:8px;margin-top:12px">
- ${requestBtn(u)}
- <button class="removeBtn" onclick="openChat('${esc(u.mobile)}')">💬 Message</button>
- </div></div>`).join(''):
+ <div class="avatar" style="width:58px;height:58px;font-size:24px;cursor:pointer" onclick="openUserProfile('${esc(u.mobile)}')">${avatarHTML(u)}</div>
+ <div style="cursor:pointer" onclick="openUserProfile('${esc(u.mobile)}')">
+ <b style="font-size:18px">${esc(u.name)}</b>
+ <br><small style="color:#b0b3b8">${u.bio?esc(u.bio):'ConnectBD User'}${u.monetizationActive?' • 💰 Monetized':''}${isFriend?' • ✅ বন্ধু':''}</small></div></div>
+ <div style="display:flex;gap:8px;margin-top:12px">${buttons}</div></div>`;
+ }).join(''):
  `<div class="empty">🔍 "${esc(searchInput.value)}" নামে কোনো ইউজার পাওয়া যায় নাই।<br>নামের বানান ঠিক করে আবার লেখো।</div>`;
 }
 let sheetPostId=null;
@@ -975,8 +1161,8 @@ function renderPeople(){
  peopleBox.innerHTML=`<div class="peopleBox">
  <div style="display:flex;justify-content:space-between;padding:12px"><b>👥 People you may know</b><span>••• ✕</span></div>
  <div class="peopleRow">${others.map(u=>`
- <div class="peopleCard"><div class="peopleImg">${avatarHTML(u)}</div>
- <div style="padding:12px"><b>${esc(u.name)}</b>
+ <div class="peopleCard"><div class="peopleImg" style="cursor:pointer" onclick="openUserProfile('${esc(u.mobile)}')">${avatarHTML(u)}</div>
+ <div style="padding:12px"><b style="cursor:pointer" onclick="openUserProfile('${esc(u.mobile)}')">${esc(u.name)}</b>
  <p style="color:#b0b3b8;font-size:14px">${esc(u.gender||'ConnectBD User')}</p>
  <div style="display:flex;gap:8px;margin-top:10px">${requestBtn(u)}
  <button class="removeBtn" onclick="this.closest('.peopleCard').remove()">Remove</button></div></div></div>`).join('')}
@@ -984,11 +1170,29 @@ function renderPeople(){
 }
 function renderUsers(){
  let others=otherUsers();
- allUsers.innerHTML=others.length?others.map(u=>`
- <div class="card"><div class="user"><div class="avatar" style="width:58px;height:58px;font-size:24px">${avatarHTML(u)}</div>
- <div><b style="font-size:18px">${esc(u.name)}</b><br><small style="color:#b0b3b8">${esc(u.gender||'')} ${u.birthday?'• 🎂 '+esc(u.birthday):''}</small></div></div>
- <div style="display:flex;gap:8px;margin-top:12px">${requestBtn(u)}
- <button class="removeBtn" onclick="openChat('${esc(u.mobile)}')">💬 Message</button></div></div>`).join(''):
+ allUsers.innerHTML=others.length?others.map(u=>{
+  let isFriend=myFriends().some(f=>f.mobile===u.mobile);
+  let incoming=myRequests[userKey(u.mobile)];
+  let buttons;
+  if(isFriend){
+   // বন্ধু হয়ে গেছে: Add/Cancel নাই, শুধু Message
+   buttons=`<button class="addBtn" onclick="openChat('${esc(u.mobile)}')">💬 Message</button>`;
+  }else if(incoming&&incoming.status==='pending'){
+   // সে তোমাকে রিকোয়েস্ট পাঠাইছে
+   buttons=`<button class="addBtn" onclick="answerRequest('${esc(u.mobile)}','accepted')">✅ Confirm</button>
+            <button class="removeBtn" onclick="answerRequest('${esc(u.mobile)}','rejected')">Delete</button>`;
+  }else{
+   buttons=`${requestBtn(u)}
+            <button class="removeBtn" onclick="openChat('${esc(u.mobile)}')">💬 Message</button>`;
+  }
+  return `
+ <div class="card"><div class="user">
+ <div class="avatar" style="width:58px;height:58px;font-size:24px;cursor:pointer" onclick="openUserProfile('${esc(u.mobile)}')">${avatarHTML(u)}</div>
+ <div style="cursor:pointer" onclick="openUserProfile('${esc(u.mobile)}')">
+ <b style="font-size:18px">${esc(u.name)}</b>
+ <br><small style="color:#b0b3b8">${u.bio?esc(u.bio):'ConnectBD User'}${isFriend?' • ✅ বন্ধু':''}</small></div></div>
+ <div style="display:flex;gap:8px;margin-top:12px">${buttons}</div></div>`;
+ }).join(''):
  `<div class="empty">এখনো অন্য কেউ অ্যাকাউন্ট করে নাই।<br>বন্ধুদের অ্যাকাউন্ট করতে বলো, সবাই এখানে আসবে।</div>`;
 }
 async function sendRequest(mobile){
@@ -1000,20 +1204,33 @@ async function sendRequest(mobile){
 }
 function renderNoti(){
  let savedNotis=JSON.parse(localStorage.getItem('cbd_notis')||'[]');
- let notiHTML=savedNotis.map(n=>`<div class="card"><b>${esc(n.title)}</b>
- <p style="color:#b0b3b8;margin-top:5px">${esc(n.body)}</p>
- <small style="color:#b0b3b8">${new Date(n.time).toLocaleString()}</small></div>`).join('');
+ let notiHTML=savedNotis.map((n,i)=>`
+ <div class="card" style="display:flex;gap:10px;align-items:flex-start">
+  <div style="flex:1"><b>${esc(n.title)}</b>
+  <p style="color:#b0b3b8;margin-top:5px">${esc(n.body)}</p>
+  <small style="color:#b0b3b8">${new Date(n.time).toLocaleString()}</small></div>
+  <span style="font-size:26px;cursor:pointer;padding:0 6px;color:#b0b3b8"
+   onclick="openNotiMenu('saved',${i})">•••</span>
+ </div>`).join('');
  let list=Object.values(myRequests).sort((a,b)=>b.time-a.time);
  let requestHTML=list.map(r=>{
   let from=allUsersData[userKey(r.fromMobile)]||{name:r.fromName};
-  return `<div class="card"><div class="user"><div class="avatar">${avatarHTML(from)}</div>
-  <div><b>${esc(r.fromName)}</b><br><small style="color:#b0b3b8">তোমার সাথে কানেক্ট হতে চায়</small></div></div>
+  return `<div class="card">
+  <div style="display:flex;gap:10px;align-items:flex-start">
+   <div class="user" style="flex:1">
+    <div class="avatar" style="cursor:pointer" onclick="openUserProfile('${esc(r.fromMobile)}')">${avatarHTML(from)}</div>
+    <div><b style="cursor:pointer" onclick="openUserProfile('${esc(r.fromMobile)}')">${esc(r.fromName)}</b>
+    <br><small style="color:#b0b3b8">তোমার সাথে কানেক্ট হতে চায়</small></div>
+   </div>
+   <span style="font-size:26px;cursor:pointer;padding:0 6px;color:#b0b3b8"
+    onclick="openNotiMenu('request','${esc(r.fromMobile)}')">•••</span>
+  </div>
   ${r.status==='pending'?`<div style="display:flex;gap:8px;margin-top:12px">
   <button class="addBtn" onclick="answerRequest('${esc(r.fromMobile)}','accepted')">Confirm</button>
   <button class="removeBtn" onclick="answerRequest('${esc(r.fromMobile)}','rejected')">Delete</button></div>`
   :`<p style="margin-top:10px;color:#42b883">${r.status==='accepted'?'✅ Connected':'❌ Deleted'}</p>`}
   </div>`}).join('');
- notiList.innerHTML=(notiHTML+requestHTML)||
+ notiList.innerHTML=(requestHTML+notiHTML)||
  `<div class="empty">কোনো নোটিফিকেশন নাই।<br>লাইক, কমেন্ট, রিকোয়েস্ট আসলে এখানে দেখা যাবে।</div>`;
 }
 async function answerRequest(fromMobile,status){
@@ -1209,18 +1426,27 @@ async function notify(title,body,onclickAction){
  }
 }
 function saveNotification(title,body){
+ let pref=JSON.parse(localStorage.getItem('cbd_noti_pref')||'{}');
+ if(pref[title]==='less')return;
  let list=JSON.parse(localStorage.getItem('cbd_notis')||'[]');
  list.unshift({title:title,body:body,time:Date.now()});
  localStorage.setItem('cbd_notis',JSON.stringify(list.slice(0,50)));
+ let unread=parseInt(localStorage.getItem('cbd_noti_unread')||'0')+1;
+ localStorage.setItem('cbd_noti_unread',String(unread));
  updateNotiBadge();
 }
 function updateNotiBadge(){
  if(!document.getElementById('notiBadge'))return;
- let list=JSON.parse(localStorage.getItem('cbd_notis')||'[]');
- let pending=Object.values(myRequests).filter(r=>r.status==='pending').length;
- let total=list.length+pending;
- notiBadge.style.display=total?'inline':'none';
- notiBadge.innerText=total;
+ let unread=parseInt(localStorage.getItem('cbd_noti_unread')||'0');
+ notiBadge.style.display=unread>0?'inline':'none';
+ notiBadge.innerText=unread;
+}
+function openNotifications(){
+ // Notifications এ ঢুকলেই সব পড়া হয়ে যাবে, সংখ্যা উঠে যাবে
+ localStorage.setItem('cbd_noti_unread','0');
+ updateNotiBadge();
+ showPage('noti');
+ renderNoti();
 }
 async function enableNotifications(){
  if(!('Notification' in window))return alert('এই ব্রাউজারে নোটিফিকেশন সাপোর্ট করে না');
@@ -1312,6 +1538,7 @@ function renderMessengerList(){
  `<div class="empty">এখনো কোনো বন্ধু নাই।<br>👥 থেকে রিকোয়েস্ট পাঠাও, সে Accept করলেই এখানে আসবে আর মেসেজ করা যাবে।</div>`;
 }
 function chatIdWith(mobile){return [userKey(user.mobile),userKey(mobile)].sort().join('__')}
+let replyingTo=null,typingListener=null,typingTimeout=null,currentMessages={};
 function openChat(mobile){
  currentChatMobile=mobile;
  currentChatUser=allUsersData[userKey(mobile)]||{name:mobile,mobile:mobile};
@@ -1319,36 +1546,135 @@ function openChat(mobile){
  messengerList.style.display='none';conversation.style.display='block';
  chatName.innerText=currentChatUser.name;
  chatAvatar.innerHTML=avatarHTML(currentChatUser);
+ chatAvatar.style.cursor='pointer';
+ chatAvatar.onclick=()=>openUserProfile(mobile);
+ cancelReply();
  if(chatListener)chatListener.off();
  chatListener=db.ref('chats/'+chatIdWith(mobile)+'/messages');
  chatListener.on('value',s=>{
-  let list=Object.values(s.val()||{}).sort((a,b)=>a.time-b.time);
+  currentMessages=s.val()||{};
+  let list=Object.entries(currentMessages)
+   .map(([id,m])=>({id,...m})).sort((a,b)=>a.time-b.time);
+  // সে পাঠানো মেসেজ আমি দেখলাম, Seen করে দাও
+  list.forEach(m=>{
+   if(m.from!==user.mobile&&!m.seen)
+    db.ref('chats/'+chatIdWith(mobile)+'/messages/'+m.id+'/seen').set(true);
+  });
+  let lastMine=[...list].reverse().find(m=>m.from===user.mobile&&!m.deleted);
   chatBox.innerHTML=list.length?list.map(m=>{
    let mine=m.from===user.mobile;
-   let bubble=m.type==='image'?`<img src="${m.media}" style="max-width:230px;border-radius:16px">`
-    :m.type==='video'?`<video src="${m.media}" controls playsinline style="max-width:240px;border-radius:16px"></video>`
-    :`<div style="background:${mine?'#1877F2':'#3a3b3c'};padding:11px 15px;border-radius:20px;max-width:75%">${esc(m.text)}</div>`;
-   return `<div style="display:flex;justify-content:${mine?'flex-end':'flex-start'};margin:7px 0">${bubble}</div>`;
+   let quote=m.replyTo?`<div class="replyQuote"><b>${esc(m.replyTo.name)}</b><br>${esc(m.replyTo.text)}</div>`:'';
+   let body;
+   if(m.deleted)
+    body=`<div class="msgBubble" style="background:transparent;border:1px solid #3a3b3c;color:#b0b3b8;font-style:italic">মেসেজটি মুছে ফেলা হয়েছে</div>`;
+   else if(m.type==='image')
+    body=`<img src="${m.media}" onclick="messageMenu('${m.id}')" style="max-width:230px;border-radius:16px;cursor:pointer">`;
+   else if(m.type==='video')
+    body=`<video src="${m.media}" controls playsinline style="max-width:240px;border-radius:16px"></video>`;
+   else
+    body=`<div class="msgBubble" onclick="messageMenu('${m.id}')"
+     style="background:${mine?'#1877F2':'#3a3b3c'}">${quote}${esc(m.text)}
+     ${m.edited?'<br><small style="opacity:.75">Edited</small>':''}</div>`;
+   let tick='';
+   if(mine&&lastMine&&m.id===lastMine.id){
+    tick=m.seen
+     ?`<span class="seenAvatar" title="Seen">${avatarHTML(currentChatUser)}</span>`
+     :`<span class="tick">✓ Sent</span>`;
+   }else if(mine&&!m.deleted){
+    tick=`<span class="tick ${m.seen?'tickSeen':''}">${m.seen?'✓✓':'✓'}</span>`;
+   }
+   return `<div class="msgRow" style="justify-content:${mine?'flex-end':'flex-start'}">
+    ${mine?'':`<div class="avatar" style="width:28px;height:28px;font-size:13px;cursor:pointer" onclick="openUserProfile('${esc(m.from)}')">${avatarHTML(currentChatUser)}</div>`}
+    ${body}${tick}</div>`;
   }).join(''):`<div class="empty">কোনো মেসেজ নাই।<br>প্রথম মেসেজটা তুমিই পাঠাও 👋</div>`;
   chatBox.scrollTop=chatBox.scrollHeight;
  });
+ // Typing দেখা
+ if(typingListener)typingListener.off();
+ typingListener=db.ref('chats/'+chatIdWith(mobile)+'/typing/'+userKey(mobile));
+ typingListener.on('value',s=>{
+  let t=s.val();
+  let isTyping=t&&Date.now()-t<4000;
+  typingBox.style.display=isTyping?'flex':'none';
+  if(isTyping){
+   typingAvatar.innerHTML=avatarHTML(currentChatUser);
+   typingText.innerText=currentChatUser.name+' টাইপ করতেছে...';
+   chatBox.scrollTop=chatBox.scrollHeight;
+  }
+ });
+}
+function sendTyping(){
+ if(!currentChatMobile)return;
+ db.ref('chats/'+chatIdWith(currentChatMobile)+'/typing/'+userKey(user.mobile))
+  .set(Date.now());
+ clearTimeout(typingTimeout);
+ typingTimeout=setTimeout(()=>{
+  if(currentChatMobile)
+   db.ref('chats/'+chatIdWith(currentChatMobile)+'/typing/'+userKey(user.mobile)).set(0);
+ },3000);
+}
+function messageMenu(msgId){
+ let m=currentMessages[msgId];
+ if(!m||m.deleted)return;
+ let mine=m.from===user.mobile;
+ let text=m.type==='image'?'🖼️ ছবি':m.type==='video'?'🎬 ভিডিও':m.text;
+ let c=prompt('মেসেজ: '+text+'\n\n1 = ↩️ Reply'+
+  (mine?'\n2 = ✏️ Edit\n3 = 🗑️ Delete (সবার কাছ থেকে মুছবে)':'')+
+  '\n\nসংখ্যাটা লেখো:');
+ if(c==='1'){
+  replyingTo={id:msgId,name:m.from===user.mobile?'নিজের মেসেজ':currentChatUser.name,text:text};
+  replyToName.innerText='↩️ '+replyingTo.name+' কে Reply দিচ্ছো';
+  replyToText.innerText=text;
+  replyBar.style.display='flex';
+  chatInput.focus();
+ }
+ else if(c==='2'&&mine)editMessage(msgId);
+ else if(c==='3'&&mine)deleteMessage(msgId);
+}
+function cancelReply(){
+ replyingTo=null;
+ let bar=document.getElementById('replyBar');
+ if(bar)bar.style.display='none';
+}
+async function editMessage(msgId){
+ let m=currentMessages[msgId];
+ if(!m||m.type!=='text')return alert('শুধু লেখা মেসেজ Edit করা যায়');
+ let newText=prompt('মেসেজটা ঠিক করে লেখো:',m.text);
+ if(newText===null||!newText.trim())return;
+ if(hasBadWord(newText)){checkBadWords(newText,'মেসেজ Edit');return}
+ await db.ref('chats/'+chatIdWith(currentChatMobile)+'/messages/'+msgId)
+  .update({text:newText.trim(),edited:true});
+ alert('মেসেজ Edit হয়ে গেছে ✅');
+}
+async function deleteMessage(msgId){
+ if(!confirm('মেসেজটা সবার কাছ থেকে মুছে ফেলবা?\nসে আর দেখতে পারবে না।'))return;
+ await db.ref('chats/'+chatIdWith(currentChatMobile)+'/messages/'+msgId)
+  .update({deleted:true,text:'',media:''});
+ alert('মেসেজ মুছে গেছে 🗑️');
 }
 function sendMsg(){
  if(!currentChatMobile)return;
  let t=chatInput.value.trim();if(!t)return;
  if(hasBadWord(t)){checkBadWords(t,'মেসেজ');chatInput.value='';return}
- db.ref('chats/'+chatIdWith(currentChatMobile)+'/messages')
-  .push({from:user.mobile,to:currentChatMobile,text:t,type:'text',time:Date.now()});
+ let data={from:user.mobile,to:currentChatMobile,text:t,type:'text',
+  seen:false,time:Date.now()};
+ if(replyingTo)data.replyTo=replyingTo;
+ db.ref('chats/'+chatIdWith(currentChatMobile)+'/messages').push(data);
  chatInput.value='';
+ cancelReply();
+ db.ref('chats/'+chatIdWith(currentChatMobile)+'/typing/'+userKey(user.mobile)).set(0);
 }
 function sendChatMedia(input){
  let f=input.files[0];if(!f||!currentChatMobile)return;
  if(f.size>8*1024*1024)return alert('ফাইলটা বেশি বড়। 8 MB এর ছোট ছবি/ভিডিও পাঠাও।');
  let r=new FileReader();
  r.onload=e=>{
-  db.ref('chats/'+chatIdWith(currentChatMobile)+'/messages')
-   .push({from:user.mobile,to:currentChatMobile,media:e.target.result,
-    type:f.type.startsWith('video')?'video':'image',time:Date.now()});
+   db.ref('chats/'+chatIdWith(currentChatMobile)+'/messages')
+   let data={from:user.mobile,to:currentChatMobile,media:e.target.result,
+    type:f.type.startsWith('video')?'video':'image',seen:false,time:Date.now()};
+   if(replyingTo)data.replyTo=replyingTo;
+   db.ref('chats/'+chatIdWith(currentChatMobile)+'/messages').push(data);
+   cancelReply();
  };
  r.readAsDataURL(f);input.value='';
 }
