@@ -640,7 +640,37 @@ let user=JSON.parse(localStorage.getItem('cbd_user')||'null');
 let allPosts=[],allStories=[],allUsersData={},myRequests={},sentRequests={},signupData={};
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function avatarHTML(u){return u&&u.profilePhoto?`<img src="${u.profilePhoto}">`:esc((u&&u.name?u.name:'C')[0])}
-function goStep(n){document.querySelectorAll('.authStep').forEach(s=>s.style.display='none');document.getElementById('step'+n).style.display='block'}
+let voiceOn=true;
+function speak(text){
+ if(!voiceOn||!('speechSynthesis' in window))return;
+ speechSynthesis.cancel();
+ let u=new SpeechSynthesisUtterance(text);
+ u.lang='bn-BD';u.rate=0.95;
+ let voices=speechSynthesis.getVoices();
+ let bn=voices.find(v=>v.lang.startsWith('bn'));
+ if(bn)u.voice=bn;
+ speechSynthesis.speak(u);
+}
+const stepVoice={
+ 0:'ConnectBD তে স্বাগতম। তোমার অ্যাকাউন্ট থাকলে মোবাইল নম্বর আর পাসওয়ার্ড দিয়ে Log in বাটনে চাপ দাও। অ্যাকাউন্ট না থাকলে নিচে Create new account বাটনে চাপ দাও।',
+ 1:'নতুন অ্যাকাউন্ট বানাতে নিচে Get started বাটনে চাপ দাও।',
+ 2:'এবার তোমার নাম লেখো। প্রথম ঘরে নামের প্রথম অংশ, দ্বিতীয় ঘরে নামের শেষ অংশ। তারপর Next বাটনে চাপ দাও।',
+ 3:'এবার তোমার জন্ম তারিখ বাছাই করো। তারিখের ঘরে চাপ দিলে ক্যালেন্ডার আসবে। তারপর Next বাটনে চাপ দাও।',
+ 4:'এবার তুমি ছেলে না মেয়ে সেটা বাছাই করো। তারপর Next বাটনে চাপ দাও।',
+ 5:'এবার তোমার মোবাইল নম্বরটা লেখো। এই নম্বর দিয়েই পরে লগইন করবা। তারপর Next বাটনে চাপ দাও।',
+ 6:'এবার একটা পাসওয়ার্ড বানাও। কমপক্ষে ছয়টা অক্ষর বা সংখ্যা দাও। পাসওয়ার্ডটা মনে রেখো। তারপর Next বাটনে চাপ দাও।',
+ 7:'সব শেষ। এখন I agree বাটনে চাপ দিলেই তোমার অ্যাকাউন্ট তৈরি হয়ে যাবে।'
+};
+function goStep(n){
+ document.querySelectorAll('.authStep').forEach(s=>s.style.display='none');
+ document.getElementById('step'+n).style.display='block';
+ speak(stepVoice[n]);
+}
+document.addEventListener('click',function firstTap(){
+ if(document.getElementById('authPage').style.display!=='none')
+  speak(stepVoice[0]);
+ document.removeEventListener('click',firstTap);
+});
 function toggleEmail(e){mobileBox.style.display=e?'none':'block';emailBox.style.display=e?'block':'none'}
 function nextName(){let f=firstName.value.trim(),l=lastName.value.trim();if(!f)return alert('First name দাও');signupData.name=(f+' '+l).trim();goStep(3)}
 function nextBirthday(){if(!birthday.value)return alert('Birthday দাও');signupData.birthday=birthday.value;goStep(4)}
