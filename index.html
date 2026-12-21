@@ -157,9 +157,9 @@
 <div style="text-align:center;color:#b0b3b8">English (US) ⌄</div>
 <img src="icon.png" style="width:85px;height:85px;border-radius:50%;display:block;margin:50px auto 40px">
 <div style="padding:0 18px"><input id="loginMobile" class="fbInput" placeholder="Mobile number or email">
-<input id="loginPass" type="password" class="fbInput" placeholder="Password">
+<input id="loginPass" type="password" class="fbInput" placeholder="Password"><span onclick="togglePass(this)" style="cursor:pointer;margin-left:-38px;position:relative">👁️</span>
 <button class="fbBtn" onclick="login()">Log in</button>
-<p style="text-align:center;margin-top:22px">Forgot password?</p></div>
+<p onclick="forgotPassword()" style="text-align:center;margin-top:22px;color:#1877f2;cursor:pointer">Forgot password?</p></div>
 <div class="fbBottomAuth"><button class="fbCreateBtn" onclick="goStep(1)">Create new account</button>
 <p style="margin-top:16px;font-size:18px">∞ ConnectBD</p></div></div>
 
@@ -203,7 +203,7 @@
 <div class="authStep" id="step6" style="display:none"><div class="fbTop"><span onclick="goStep(5)">←</span><span class="voiceBtn" onclick="toggleVoice()">🔊 [CC]</span></div>
 <div style="padding:0 18px"><h1 class="fbTitle">Create a password</h1>
 <p class="fbText">Create a password with at least 6 letters or numbers. It should be something others can't guess.</p>
-<input id="signupPass" type="password" class="fbInput" placeholder="Password">
+<input id="signupPass" type="password" class="fbInput" placeholder="Password"><span onclick="togglePass(this)" style="cursor:pointer;margin-left:-38px;position:relative">👁️</span>
 <label style="display:block;margin:14px 0"><input type="checkbox" checked style="width:auto"> Remember login info. <a style="color:#4599ff">Learn more</a></label>
 <button class="fbBtn" onclick="nextPassword()">Next</button></div><p class="fbFind">Find my account</p></div>
 
@@ -696,6 +696,69 @@ document.addEventListener('click',function firstTap(){
   speak(stepVoice[0]);
  document.removeEventListener('click',firstTap);
 });
+ // 2. Password eye
+function togglePass(el){
+ let input=el.previousElementSibling;
+ if(!input)return;
+ input.type=input.type==='password'?'text':'password';
+ el.innerText=input.type==='password'?'👁️':'🙈';
+ speak(input.type==='password'?'পাসওয়ার্ড লুকানো হয়েছে':'পাসওয়ার্ড দেখা যাচ্ছে');
+}
+
+// 4. Bangla / English voice
+let appLang=localStorage.getItem('cbd_lang')||'bn';
+const stepVoiceEn={
+ 0:'Welcome to ConnectBD. If you have an account, enter your mobile number and password, then tap Log in. If not, tap Create new account below.',
+ 1:'Tap Get started below to create a new account.',
+ 2:'Enter your name. First name in the first box, last name in the second box. Then tap Next.',
+ 3:'Select your date of birth. Tap the date box to open the calendar. Then tap Next.',
+ 4:'Select your gender. Then tap Next.',
+ 5:'Enter your mobile number. You will use this number to log in. Then tap Next.',
+ 6:'Create a password. Use at least six characters. Remember it. Then tap Next.',
+ 7:'Almost done. Tap I agree to create your account.'
+};
+function speak(text){
+ if(!voiceOn||!('speechSynthesis' in window))return;
+ speechSynthesis.cancel();
+ let u=new SpeechSynthesisUtterance(text);
+ u.lang=appLang==='bn'?'bn-BD':'en-US';u.rate=0.95;
+ let v=speechSynthesis.getVoices().find(v=>v.lang.startsWith(appLang));
+ if(v)u.voice=v;
+ speechSynthesis.speak(u);
+}
+function goStep(n){
+ currentStep=n;
+ document.querySelectorAll('.authStep').forEach(s=>s.style.display='none');
+ document.getElementById('step'+n).style.display='block';
+ speak(appLang==='bn'?stepVoice[n]:stepVoiceEn[n]);
+}
+function toggleVoice(){
+ voiceOn=!voiceOn;
+ localStorage.setItem('cbd_voice',voiceOn?'on':'off');
+ document.querySelectorAll('.voiceBtn').forEach(b=>b.innerText=voiceOn?'🔊 [CC]':'🔇 [CC]');
+ if(voiceOn)speak(appLang==='bn'?stepVoice[currentStep]:stepVoiceEn[currentStep]);
+ else if('speechSynthesis' in window)speechSynthesis.cancel();
+}
+function toggleLang(){
+ appLang=appLang==='bn'?'en':'bn';
+ localStorage.setItem('cbd_lang',appLang);
+ document.querySelectorAll('.langBtn').forEach(b=>b.innerText=appLang==='bn'?'🌐 EN':'🌐 বাংলা');
+ speak(appLang==='bn'?stepVoice[currentStep]:stepVoiceEn[currentStep]);
+}
+
+function forgotPassword(){
+ let mobile=prompt(appLang==='bn'?'তোমার মোবাইল নম্বরটা লেখো':'Enter your mobile number');
+ if(!mobile)return;
+ mobile=mobile.trim();
+ db.ref('users/'+userKey(mobile)).once('value').then(snap=>{
+  if(!snap.exists()){alert('User not found');return;}
+  let newPass=prompt(appLang==='bn'?'নতুন পাসওয়ার্ড লেখো, কমপক্ষে ৬ অক্ষর':'Enter new password, at least 6 characters');
+  if(!newPass||newPass.length<6){alert('Password must be at least 6 characters');return;}
+  db.ref('users/'+userKey(mobile)).update({password:newPass}).then(()=>{
+   alert(appLang==='bn'?'পাসওয়ার্ড বদলে গেছে। এখন নতুন পাসওয়ার্ড দিয়ে লগইন করো।':'Password changed. Now log in with your new password.');
+  });
+ });
+  }
 function toggleEmail(e){mobileBox.style.display=e?'none':'block';emailBox.style.display=e?'block':'none'}
 function nextName(){let f=firstName.value.trim(),l=lastName.value.trim();if(!f)return alert('First name দাও');signupData.name=(f+' '+l).trim();goStep(3)}
 function nextBirthday(){if(!birthday.value)return alert('Birthday দাও');signupData.birthday=birthday.value;goStep(4)}
