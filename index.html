@@ -163,31 +163,31 @@
 <div class="fbBottomAuth"><button class="fbCreateBtn" onclick="goStep(1)">Create new account</button>
 <p style="margin-top:16px;font-size:18px">∞ ConnectBD</p></div></div>
 
-<div class="authStep" id="step1" style="display:none"><div class="fbTop"><span onclick="goStep(0)">←</span><span>🔊 [CC]</span></div>
+<div class="authStep" id="step1" style="display:none"><div class="fbTop"><span onclick="goStep(0)">←</span><span class="voiceBtn" onclick="toggleVoice()">🔊 [CC]</span></div>
 <img src="icon.png" style="width:140px;height:140px;border-radius:32px;display:block;margin:35px auto">
 <div style="padding:0 18px"><h1 class="fbTitle">Get started on ConnectBD with a ConnectBD Account</h1>
 <p class="fbText">A ConnectBD Account lets you access ConnectBD apps and devices, like ConnectBD, easily and securely.</p></div>
 <div class="fbBottomAuth"><button class="fbBtn" onclick="goStep(2)">Get started</button>
 <button class="fbBtn2" onclick="goStep(0)">Find my account</button></div></div>
 
-<div class="authStep" id="step2" style="display:none"><div class="fbTop"><span onclick="goStep(1)">←</span><span>🔊 [CC]</span></div>
+<div class="authStep" id="step2" style="display:none"><div class="fbTop"><span onclick="goStep(1)">←</span><span class="voiceBtn" onclick="toggleVoice()">🔊 [CC]</span></div>
 <div style="padding:0 18px"><h1 class="fbTitle">What's your name?</h1><p class="fbText">Enter the name you use in real life.</p>
 <div style="display:flex;gap:10px"><input id="firstName" class="fbInput" placeholder="First name"><input id="lastName" class="fbInput" placeholder="Last name"></div>
 <button class="fbBtn" onclick="nextName()">Next</button></div><p class="fbFind">Find my account</p></div>
 
-<div class="authStep" id="step3" style="display:none"><div class="fbTop"><span onclick="goStep(2)">←</span><span>🔊 [CC]</span></div>
+<div class="authStep" id="step3" style="display:none"><div class="fbTop"><span onclick="goStep(2)">←</span><span class="voiceBtn" onclick="toggleVoice()">🔊 [CC]</span></div>
 <div style="padding:0 18px"><h1 class="fbTitle">What's your birthday?</h1>
 <p class="fbText">Choose your date of birth. You can always make this private later. <a>Why do I need to provide my birthday?</a></p>
 <input id="birthday" type="date" class="fbInput"><button class="fbBtn" onclick="nextBirthday()">Next</button></div><p class="fbFind">Find my account</p></div>
 
-<div class="authStep" id="step4" style="display:none"><div class="fbTop"><span onclick="goStep(3)">←</span><span>🔊 [CC]</span></div>
+<div class="authStep" id="step4" style="display:none"><div class="fbTop"><span onclick="goStep(3)">←</span><span class="voiceBtn" onclick="toggleVoice()">🔊 [CC]</span></div>
 <div style="padding:0 18px"><h1 class="fbTitle">What's your gender?</h1><p class="fbText">You can change who sees your gender on your profile later.</p>
 <div class="genderBox"><label>Female <input type="radio" name="gender" value="Female"></label>
 <label>Male <input type="radio" name="gender" value="Male"></label>
 <label>More options <input type="radio" name="gender" value="Other"></label></div>
 <button class="fbBtn" onclick="nextGender()">Next</button></div><p class="fbFind">Find my account</p></div>
 
-<div class="authStep" id="step5" style="display:none"><div class="fbTop"><span onclick="goStep(4)">←</span><span>🔊 [CC]</span></div>
+<div class="authStep" id="step5" style="display:none"><div class="fbTop"><span onclick="goStep(4)">←</span><span class="voiceBtn" onclick="toggleVoice()">🔊 [CC]</span></div>
 <div style="padding:0 18px" id="mobileBox"><h1 class="fbTitle">What's your mobile number?</h1>
 <p class="fbText">Enter the mobile number where you can be contacted. No one will see this on your profile.</p>
 <input id="signupMobile" class="fbInput" placeholder="Mobile number">
@@ -200,14 +200,14 @@
 <button class="fbBtn" onclick="nextMobile()">Next</button><button class="fbBtn2" onclick="toggleEmail(false)">Sign up with mobile number</button></div>
 <p class="fbFind">Find my account</p></div>
 
-<div class="authStep" id="step6" style="display:none"><div class="fbTop"><span onclick="goStep(5)">←</span><span>🔊 [CC]</span></div>
+<div class="authStep" id="step6" style="display:none"><div class="fbTop"><span onclick="goStep(5)">←</span><span class="voiceBtn" onclick="toggleVoice()">🔊 [CC]</span></div>
 <div style="padding:0 18px"><h1 class="fbTitle">Create a password</h1>
 <p class="fbText">Create a password with at least 6 letters or numbers. It should be something others can't guess.</p>
 <input id="signupPass" type="password" class="fbInput" placeholder="Password">
 <label style="display:block;margin:14px 0"><input type="checkbox" checked style="width:auto"> Remember login info. <a style="color:#4599ff">Learn more</a></label>
 <button class="fbBtn" onclick="nextPassword()">Next</button></div><p class="fbFind">Find my account</p></div>
 
-<div class="authStep" id="step7" style="display:none"><div class="fbTop"><span onclick="goStep(6)">←</span><span>🔊 [CC]</span></div>
+<div class="authStep" id="step7" style="display:none"><div class="fbTop"><span onclick="goStep(6)">←</span><span class="voiceBtn" onclick="toggleVoice()">🔊 [CC]</span></div>
 <div style="padding:0 18px"><h1 class="fbTitle">Agree to ConnectBD's terms and policies</h1>
 <p class="fbText">People who use our service may have uploaded your contact information to ConnectBD. <a>Learn more</a></p>
 <p class="fbText">By tapping <b>I agree</b>, you agree to create an account and to ConnectBD's <a>Terms</a>, <a>Privacy Policy</a> and <a>Cookies Policy</a>.</p>
