@@ -640,7 +640,8 @@ let user=JSON.parse(localStorage.getItem('cbd_user')||'null');
 let allPosts=[],allStories=[],allUsersData={},myRequests={},sentRequests={},signupData={};
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function avatarHTML(u){return u&&u.profilePhoto?`<img src="${u.profilePhoto}">`:esc((u&&u.name?u.name:'C')[0])}
-let voiceOn=true;
+let voiceOn=localStorage.getItem('cbd_voice')!=='off';
+let currentStep=0;
 function speak(text){
  if(!voiceOn||!('speechSynthesis' in window))return;
  speechSynthesis.cancel();
@@ -661,6 +662,13 @@ const stepVoice={
  6:'এবার একটা পাসওয়ার্ড বানাও। কমপক্ষে ছয়টা অক্ষর বা সংখ্যা দাও। পাসওয়ার্ডটা মনে রেখো। তারপর Next বাটনে চাপ দাও।',
  7:'সব শেষ। এখন I agree বাটনে চাপ দিলেই তোমার অ্যাকাউন্ট তৈরি হয়ে যাবে।'
 };
+function toggleVoice(){
+ voiceOn=!voiceOn;
+ localStorage.setItem('cbd_voice',voiceOn?'on':'off');
+ document.querySelectorAll('.voiceBtn').forEach(b=>b.innerText=voiceOn?'🔊 [CC]':'🔇 [CC]');
+ if(voiceOn)speak(stepVoice[currentStep]);
+ else if('speechSynthesis' in window)speechSynthesis.cancel();
+}
  const alertVoice={
  'Wrong password':'পাসওয়ার্ড ভুল হয়েছে। আবার ঠিক করে লেখো।',
  'User not found':'এই নম্বরে কোনো অ্যাকাউন্ট নাই। নম্বরটা ঠিক আছে কিনা দেখো, অথবা নতুন অ্যাকাউন্ট বানাও।',
@@ -678,6 +686,7 @@ window.alert=function(msg){
  oldAlert(msg);
 };
 function goStep(n){
+ currentStep=n;
  document.querySelectorAll('.authStep').forEach(s=>s.style.display='none');
  document.getElementById('step'+n).style.display='block';
  speak(stepVoice[n]);
