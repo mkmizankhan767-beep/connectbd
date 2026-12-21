@@ -661,6 +661,22 @@ const stepVoice={
  6:'এবার একটা পাসওয়ার্ড বানাও। কমপক্ষে ছয়টা অক্ষর বা সংখ্যা দাও। পাসওয়ার্ডটা মনে রেখো। তারপর Next বাটনে চাপ দাও।',
  7:'সব শেষ। এখন I agree বাটনে চাপ দিলেই তোমার অ্যাকাউন্ট তৈরি হয়ে যাবে।'
 };
+ const alertVoice={
+ 'Wrong password':'পাসওয়ার্ড ভুল হয়েছে। আবার ঠিক করে লেখো।',
+ 'User not found':'এই নম্বরে কোনো অ্যাকাউন্ট নাই। নম্বরটা ঠিক আছে কিনা দেখো, অথবা নতুন অ্যাকাউন্ট বানাও।',
+ 'Enter mobile number and password':'আগে মোবাইল নম্বর আর পাসওয়ার্ড লেখো, তারপর Log in বাটনে চাপ দাও।',
+ 'Enter your name':'আগে তোমার নামটা লেখো, তারপর Next বাটনে চাপ দাও।',
+ 'Select date of birth':'আগে তোমার জন্ম তারিখটা বাছাই করো।',
+ 'Select gender':'আগে ছেলে না মেয়ে, সেটা বাছাই করো।',
+ 'Enter valid mobile number':'মোবাইল নম্বরটা ঠিকমতো লেখো। নম্বরটা এগারো সংখ্যার হতে হবে।',
+ 'Password must be at least 6 characters':'পাসওয়ার্ডটা আরেকটু বড় করো। কমপক্ষে ছয়টা অক্ষর বা সংখ্যা দাও।',
+ 'Account created':'অভিনন্দন! তোমার অ্যাকাউন্ট তৈরি হয়ে গেছে।'
+};
+const oldAlert=window.alert;
+window.alert=function(msg){
+ speak(alertVoice[msg]||msg);
+ oldAlert(msg);
+};
 function goStep(n){
  document.querySelectorAll('.authStep').forEach(s=>s.style.display='none');
  document.getElementById('step'+n).style.display='block';
