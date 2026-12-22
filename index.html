@@ -929,7 +929,6 @@ function startApp(){
  if(user.banned){showBanned();return}
  authPage.style.display='none';app.style.display='block';
  refreshMyUI();listenData();listenCalls();listenMessagesForNoti();
- setPresence();
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
  updateNotiBadge();
  let last=localStorage.getItem('cbd_lastPage')||'home';
