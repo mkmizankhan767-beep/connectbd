@@ -159,6 +159,9 @@
 .cbBtn{width:60px;height:60px;border-radius:50%;border:none;background:#333;color:#fff;font-size:24px;cursor:pointer}
 .cbBtn.off{background:#fff;color:#000}
 #cbEnd{background:#e41e3f}
+.avatar{position:relative}
+.onlineDot{position:absolute;bottom:1px;right:1px;width:12px;height:12px;
+background:#1877f2;border:2px solid #242526;border-radius:50%;z-index:2}
 </style></head><body>
 
 <div id="splash" onclick="closeSplash()"><video id="splashVideo" src="loading.mp4" autoplay muted playsinline></video><p>Skip</p></div>
@@ -652,7 +655,11 @@ else{sessionStorage.setItem('splashSeen','yes');document.getElementById('splashV
 let user=JSON.parse(localStorage.getItem('cbd_user')||'null');
 let allPosts=[],allStories=[],allUsersData={},myRequests={},sentRequests={},signupData={};
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function avatarHTML(u){return u&&u.profilePhoto?`<img src="${u.profilePhoto}">`:esc((u&&u.name?u.name:'C')[0])}
+function avatarHTML(u){
+ let base=u&&u.profilePhoto?`<img src="${u.profilePhoto}">`:esc((u&&u.name?u.name:'C')[0]);
+ let on=u&&u.mobile&&typeof presenceData!=='undefined'&&presenceData[userKey(u.mobile)];
+ return base+(on?'<span class="onlineDot"></span>':'');
+ }
 let voiceOn=localStorage.getItem('cbd_voice')!=='off';
 let currentStep=0;
 function speak(text){
@@ -916,11 +923,23 @@ async function notiMenuAction(action){
   alert('🛟 সমস্যাটা পাঠানো হয়ে গেছে। ধন্যবাদ!');
  }
 }
+let presenceData={};
+function setPresence(){
+ let ref=db.ref('presence/'+userKey(user.mobile));
+ db.ref('.info/connected').on('value',s=>{
+  if(s.val()){ref.onDisconnect().remove();ref.set(true);}
+ });
+ db.ref('presence').on('value',s=>{
+  presenceData=s.val()||{};
+  renderUsers();renderPeople();renderMessengerList();
+ });
+}
 function startApp(){
  if(!user)return;
  if(user.banned){showBanned();return}
  authPage.style.display='none';app.style.display='block';
  refreshMyUI();listenData();listenCalls();listenMessagesForNoti();
+ setPresence();
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
  updateNotiBadge();
  let last=localStorage.getItem('cbd_lastPage')||'home';
