@@ -148,6 +148,17 @@
 .notiMenuItem{display:flex;gap:16px;align-items:center;padding:16px 0;cursor:pointer}
 .notiMenuIcon{width:46px;height:46px;border-radius:50%;background:#3a3b3c;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
 .notiMenuItem b{font-size:18px}.notiMenuItem p{color:#b0b3b8;margin-top:3px}
+ #cbCall{position:fixed;inset:0;background:#111;z-index:9999;display:none;flex-direction:column;align-items:center;color:#fff}
+#cbRemote{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#111}
+#cbLocal{position:absolute;top:16px;right:16px;width:110px;height:160px;object-fit:cover;border-radius:14px;border:2px solid #fff;z-index:3;background:#222}
+#cbInfo{position:relative;z-index:2;margin-top:70px;text-align:center}
+#cbAvatar{width:110px;height:110px;border-radius:50%;object-fit:cover;margin:0 auto}
+#cbName{font-size:26px;font-weight:bold;margin-top:14px}
+#cbStatus{color:#ccc;margin-top:6px}
+#cbBtns{position:absolute;bottom:44px;left:0;right:0;display:flex;justify-content:center;gap:22px;z-index:3}
+.cbBtn{width:60px;height:60px;border-radius:50%;border:none;background:#333;color:#fff;font-size:24px;cursor:pointer}
+.cbBtn.off{background:#fff;color:#000}
+#cbEnd{background:#e41e3f}
 </style></head><body>
 
 <div id="splash" onclick="closeSplash()"><video id="splashVideo" src="loading.mp4" autoplay muted playsinline></video><p>Skip</p></div>
@@ -2671,5 +2682,71 @@ function nextMobile(){
 <script>
 function showMsg(t){document.getElementById('msgText').innerText=t;document.getElementById('msgBox').style.display='flex';}
 </script>
+ <div id="cbCall">
+ <video id="cbRemote" autoplay playsinline></video>
+ <video id="cbLocal" autoplay playsinline muted></video>
+ <div id="cbInfo">
+  <img id="cbAvatar">
+  <div id="cbName"></div>
+  <div id="cbStatus">Calling...</div>
+ </div>
+ <div id="cbBtns">
+  <button class="cbBtn" id="cbVideoBtn" onclick="cbToggleVideo()">🎥</button>
+  <button class="cbBtn" id="cbMicBtn" onclick="cbToggleMic()">🎤</button>
+  <button class="cbBtn" id="cbSpkBtn" onclick="cbToggleSpeaker()">🔊</button>
+  <button class="cbBtn" id="cbEnd" onclick="cbEndCall()">📞</button>
+ </div>
+ </div>
+</script>
+ <script>
+let cbStream=null,cbTimer=null,cbSec=0,cbType='audio';
+function cbShowCall(name,photo,type){
+ cbType=type;cbSec=0;
+ cbName.textContent=name||'';
+ cbAvatar.src=photo||'';
+ cbAvatar.style.display=type==='video'?'none':'block';
+ cbName.style.display=type==='video'?'none':'block';
+ cbStatus.textContent='Calling...';
+ cbLocal.style.display=type==='video'?'block':'none';
+ cbRemote.style.display=type==='video'?'block':'none';
+ cbCall.style.display='flex';
+}
+function cbConnected(){
+ clearInterval(cbTimer);cbSec=0;
+ cbTimer=setInterval(()=>{cbSec++;
+  let m=String(Math.floor(cbSec/60)).padStart(2,'0');
+  let s=String(cbSec%60).padStart(2,'0');
+  cbStatus.textContent=m+':'+s;},1000);
+}
+function cbHideCall(){
+ clearInterval(cbTimer);
+ cbCall.style.display='none';
+ cbLocal.srcObject=null;cbRemote.srcObject=null;
+}
+function cbToggleMic(){
+ if(!cbStream)return;
+ let t=cbStream.getAudioTracks()[0];if(!t)return;
+ t.enabled=!t.enabled;
+ cbMicBtn.classList.toggle('off',!t.enabled);
+ cbMicBtn.textContent=t.enabled?'🎤':'🔇';
+}
+function cbToggleVideo(){
+ if(!cbStream)return;
+ let t=cbStream.getVideoTracks()[0];
+ if(!t){alert('অডিও কলে ভিডিও চালু করা যাবে না, ভিডিও কল দাও');return;}
+ t.enabled=!t.enabled;
+ cbVideoBtn.classList.toggle('off',!t.enabled);
+ cbLocal.style.display=t.enabled?'block':'none';
+}
+function cbToggleSpeaker(){
+ cbRemote.muted=!cbRemote.muted;
+ cbSpkBtn.classList.toggle('off',cbRemote.muted);
+ cbSpkBtn.textContent=cbRemote.muted?'🔈':'🔊';
+}
+function cbEndCall(){
+ if(typeof endCall==='function')endCall();
+ cbHideCall();
+}
+ </script>
 </body>
 </html>
