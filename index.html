@@ -685,7 +685,7 @@ function toggleVoice(){
 const oldAlert=window.alert;
 window.alert=function(msg){
  speak(alertVoice[msg]||msg);
- oldAlert(msg);
+ showMsg(msg);
 };
 function goStep(n){
  currentStep=n;
