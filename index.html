@@ -923,17 +923,7 @@ async function notiMenuAction(action){
   alert('🛟 সমস্যাটা পাঠানো হয়ে গেছে। ধন্যবাদ!');
  }
 }
-let presenceData={};
-function setPresence(){
- let ref=db.ref('presence/'+userKey(user.mobile));
- db.ref('.info/connected').on('value',s=>{
-  if(s.val()){ref.onDisconnect().remove();ref.set(true);}
- });
- db.ref('presence').on('value',s=>{
-  presenceData=s.val()||{};
-  renderUsers();renderPeople();renderMessengerList();
- });
-}
+
 function startApp(){
  if(!user)return;
  if(user.banned){showBanned();return}
