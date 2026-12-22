@@ -1558,17 +1558,15 @@ function saveNotification(title,body){
  updateNotiBadge();
 }
 function updateNotiBadge(){
- if(!document.getElementById('notiBadge'))return;
- let unread=parseInt(localStorage.getItem('cbd_noti_unread')||'0');
- notiBadge.style.display=unread>0?'inline':'none';
- notiBadge.innerText=unread;
+ let unread=parseInt(localStorage.getItem(unreadKey())||'0');
+ let b=document.getElementById('notiBadge');
+ if(b){b.textContent=unread;b.style.display=unread>0?'flex':'none';}
 }
-function openNotifications(){
- // Notifications এ ঢুকলেই সব পড়া হয়ে যাবে, সংখ্যা উঠে যাবে
- localStorage.setItem('cbd_noti_unread','0');
+function openNotification(){
+ localStorage.setItem(unreadKey(),'0');
  updateNotiBadge();
- showPage('noti');
  renderNoti();
+ showPage('notiPage');
 }
 async function enableNotifications(){
  if(!('Notification' in window))return alert('এই ব্রাউজারে নোটিফিকেশন সাপোর্ট করে না');
