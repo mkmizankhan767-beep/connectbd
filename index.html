@@ -626,11 +626,13 @@ style="flex:1;padding:13px 16px;background:#242526;border:none;border-radius:30p
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
 const ADMIN_MOBILE="01905721090";
 const firebaseConfig={apiKey:"AIzaSyDVcqJvbejMbIi01eOpSEqQ9PWx5CBvdF0",authDomain:"connectbd-b0875.firebaseapp.com",databaseURL:"https://connectbd-b0875-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"connectbd-b0875",storageBucket:"connectbd-b0875.firebasestorage.app",messagingSenderId:"951908126129",appId:"1:951908126129:web:fade732f0f85cf71dd0190",measurementId:"G-GNHXB2WD98"};
 firebase.initializeApp(firebaseConfig);const db=firebase.database();
-
+const auth=firebase.auth();
+ 
 let splashClosed=false;
 function closeSplash(){if(splashClosed)return;splashClosed=true;let s=document.getElementById('splash');s.style.opacity='0';setTimeout(()=>s.style.display='none',600)}
 if(sessionStorage.getItem('splashSeen')){document.getElementById('splash').style.display='none';splashClosed=true}
