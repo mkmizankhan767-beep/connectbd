@@ -833,7 +833,7 @@ function openUserProfile(mobile){
 let currentNoti=null;
 function openNotiMenu(type,key){
  if(type==='saved'){
-  let list=JSON.parse(localStorage.getItem('cbd_notis')||'[]');
+  let list=JSON.parse(localStorage.getItem(notiKey())||'[]');
   let n=list[key];if(!n)return;
   // টাইটেল থেকে নাম বের করা, যেমন "💬 Mizan Vai"
   let name=n.title.replace(/^[^\w\u0980-\u09FF]+/,'').trim();
@@ -871,9 +871,9 @@ async function notiMenuAction(action){
  }
  else if(action==='delete'){
   if(n.type==='saved'){
-   let list=JSON.parse(localStorage.getItem('cbd_notis')||'[]');
+   let list=JSON.parse(localStorage.getItem(notiKey())||'[]');
    list.splice(n.index,1);
-   localStorage.setItem('cbd_notis',JSON.stringify(list));
+   localStorage.setItem(notiKey(),JSON.stringify(list));
    renderNoti();
    alert('নোটিফিকেশন মুছে গেছে 🗑️');
   }else{
