@@ -1566,7 +1566,7 @@ function openNotification(){
  localStorage.setItem(unreadKey(),'0');
  updateNotiBadge();
  renderNoti();
- showPage('notiPage');
+ showPage('noti');
 }
 async function enableNotifications(){
  if(!('Notification' in window))return alert('এই ব্রাউজারে নোটিফিকেশন সাপোর্ট করে না');
