@@ -2598,4 +2598,59 @@ function openInstagram(){
  showPage('instagram');
 }
 startApp();
-</script></body></html>
+</script>
+ <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script>
+emailjs.init({publicKey:'VWwu8aktaTTS3P4yro'});
+let cbdOtp=null,cbdOtpTime=0;
+function nextMobile(){
+ let m=signupMobile.value.trim(),e=signupEmail.value.trim();
+ if(!e)return alert('OTP পাঠানোর জন্য Email দাও');
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return alert('সঠিক Email দাও');
+ signupData.email=e;signupData.mobile=m||e;goStep(6);
+}
+async function finishSignup(){
+ let name=signupData.name.trim(),mobile=signupData.mobile.trim(),email=signupData.email;
+ if(!email){alert('Email দাও');goStep(5);return}
+ try{
+  let snap=await db.ref('users/'+userKey(mobile)).once('value');
+  if(snap.exists()){alert('❌ এই নম্বর দিয়ে ইতিমধ্যে অ্যাকাউন্ট আছে! Log in করো।');goStep(5);return}
+  let nameSnap=await db.ref('users').orderByChild('nameLower').equalTo(name.toLowerCase()).once('value');
+  if(nameSnap.exists()){alert('❌ এই নামে ইতিমধ্যে অ্যাকাউন্ট আছে! অন্য নাম দাও।');goStep(2);return}
+  cbdOtp=String(Math.floor(100000+Math.random()*900000));
+  cbdOtpTime=Date.now();
+  let exp=new Date(Date.now()+15*60000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  await emailjs.send('service_z284vb8','template_499lpdt',{email:email,passcode:cbdOtp,time:exp});
+  showOtpBox();
+ }catch(e){alert('সমস্যা: '+(e.text||e.message||e))}
+}
+function showOtpBox(){
+ let old=document.getElementById('otpOverlay');if(old)old.remove();
+ let d=document.createElement('div');d.id='otpOverlay';
+ d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px';
+ d.innerHTML='<div style="background:#fff;border-radius:18px;padding:26px;max-width:360px;width:100%;text-align:center;font-family:Arial">'
+ +'<div style="width:54px;height:54px;margin:auto;background:linear-gradient(135deg,#1877f2,#00c6ff);border-radius:50%;color:#fff;font-size:28px;font-weight:bold;line-height:54px">C</div>'
+ +'<h3 style="margin:12px 0 6px">OTP Code দাও</h3>'
+ +'<p style="color:#606770;font-size:13px">তোমার ইমেইলে ৬ সংখ্যার কোড পাঠানো হয়েছে</p>'
+ +'<input id="otpInput" type="number" placeholder="------" style="width:100%;box-sizing:border-box;padding:14px;font-size:24px;text-align:center;letter-spacing:8px;border:2px solid #1877f2;border-radius:12px;outline:none">'
+ +'<button onclick="verifyOtp()" style="width:100%;margin-top:14px;padding:13px;background:#1877f2;color:#fff;border:0;border-radius:12px;font-size:16px;font-weight:bold">Verify</button>'
+ +'<button onclick="document.getElementById(\'otpOverlay\').remove()" style="width:100%;margin-top:8px;padding:11px;background:#e4e6eb;border:0;border-radius:12px">Cancel</button></div>';
+ document.body.appendChild(d);
+}
+async function verifyOtp(){
+ let code=document.getElementById('otpInput').value.trim();
+ if(Date.now()-cbdOtpTime>15*60000)return alert('OTP এর সময় শেষ, আবার চেষ্টা করো');
+ if(code!==cbdOtp)return alert('❌ ভুল OTP, আবার দেখো');
+ document.getElementById('otpOverlay').remove();
+ try{
+  signupData.nameLower=signupData.name.trim().toLowerCase();
+  signupData.createdAt=new Date().toISOString();
+  await db.ref('users/'+userKey(signupData.mobile.trim())).set(signupData);
+  user=signupData;localStorage.setItem('cbd_user',JSON.stringify(user));
+  alert('ConnectBD অ্যাকাউন্ট তৈরি হয়ে গেছে! 🎉');startApp();
+ }catch(e){alert('সমস্যা: '+e.message)}
+}
+mobileBox.style.display='block';emailBox.style.display='block';
+</script>
+</body>
+</html>
