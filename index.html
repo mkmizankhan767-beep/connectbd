@@ -1545,14 +1545,16 @@ async function notify(title,body,onclickAction){
   }catch(e){}
  }
 }
+function notiKey(){return 'cbd_notis_'+(user?userKey(user.mobile):'guest')}
+function unreadKey(){return 'cbd_noti_unread_'+(user?userKey(user.mobile):'guest')}
 function saveNotification(title,body){
  let pref=JSON.parse(localStorage.getItem('cbd_noti_pref')||'{}');
  if(pref[title]==='less')return;
- let list=JSON.parse(localStorage.getItem('cbd_notis')||'[]');
+ let list=JSON.parse(localStorage.getItem(notiKey())||'[]');
  list.unshift({title:title,body:body,time:Date.now()});
- localStorage.setItem('cbd_notis',JSON.stringify(list.slice(0,50)));
- let unread=parseInt(localStorage.getItem('cbd_noti_unread')||'0')+1;
- localStorage.setItem('cbd_noti_unread',String(unread));
+ localStorage.setItem(notiKey(),JSON.stringify(list.slice(0,50)));
+ let unread=parseInt(localStorage.getItem(unreadKey())||'0')+1;
+ localStorage.setItem(unreadKey(),String(unread));
  updateNotiBadge();
 }
 function updateNotiBadge(){
