@@ -1323,7 +1323,7 @@ async function sendRequest(mobile){
  alert(to.name+' এর কাছে কানেক্ট হওয়ার রিকোয়েস্ট চলে গেছে ✅');
 }
 function renderNoti(){
- let savedNotis=JSON.parse(localStorage.getItem('cbd_notis')||'[]');
+ let savedNotis=JSON.parse(localStorage.getItem(notiKey())||'[]');
  let notiHTML=savedNotis.map((n,i)=>`
  <div class="card" style="display:flex;gap:10px;align-items:flex-start">
   <div style="flex:1"><b>${esc(n.title)}</b>
