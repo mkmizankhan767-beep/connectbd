@@ -2652,5 +2652,16 @@ async function verifyOtp(){
 }
 mobileBox.style.display='block';emailBox.style.display='block';
 </script>
+ <script>
+mobileBox.style.display='block';emailBox.style.display='block';
+function nextMobile(){
+ let m=signupMobile.value.trim(),e=signupEmail.value.trim();
+ if(!m)return alert('Mobile number দাও');
+ if(!/^01[3-9]\d{8}$/.test(m))return alert('সঠিক 11 সংখ্যার Mobile number দাও');
+ if(!e)return alert('Email দাও');
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return alert('সঠিক Email দাও');
+ signupData.mobile=m;signupData.email=e;goStep(6);
+}
+ </script>
 </body>
 </html>
