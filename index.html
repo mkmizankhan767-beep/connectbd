@@ -1547,7 +1547,7 @@ async function notify(title,body,onclickAction){
 }
 function notiKey(){return 'cbd_notis_'+(user?userKey(user.mobile):'guest')}
 function unreadKey(){return 'cbd_noti_unread_'+(user?userKey(user.mobile):'guest')}
-function saveNotification(title,body){
+function saveNotifications(title,body){
  let pref=JSON.parse(localStorage.getItem('cbd_noti_pref')||'{}');
  if(pref[title]==='less')return;
  let list=JSON.parse(localStorage.getItem(notiKey())||'[]');
@@ -1562,7 +1562,7 @@ function updateNotiBadge(){
  let b=document.getElementById('notiBadge');
  if(b){b.textContent=unread;b.style.display=unread>0?'flex':'none';}
 }
-function openNotification(){
+function openNotifications(){
  localStorage.setItem(unreadKey(),'0');
  updateNotiBadge();
  renderNoti();
