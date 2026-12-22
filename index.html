@@ -763,7 +763,7 @@ function forgotPassword(){
   }
 function toggleEmail(e){mobileBox.style.display=e?'none':'block';emailBox.style.display=e?'block':'none'}
 function nextName(){let f=firstName.value.trim(),l=lastName.value.trim();if(!f)return alert('First name দাও');signupData.name=(f+' '+l).trim();goStep(3)}
-function nextBirth(){if(!birthDay.value)return alert('Birthday দাও');let b=new Date(birthDay.value),t=new Date(),age=t.getFullYear()-b.getFullYear()-((t.getMonth()<b.getMonth()||(t.getMonth()==b.getMonth()&&t.getDate()<b.getDate()))?1:0);if(age<18)return alert('১৮ বছরের নিচে একাউন্ট করা যাবে না');signupData.birthday=birthDay.value;goStep(4)}
+function nextBirthday(){let v=document.getElementById('birthDay').value;if(!v)return alert('Birthday দাও');let b=new Date(v),t=new Date(),age=t.getFullYear()-b.getFullYear();if(t.getMonth()<b.getMonth()||(t.getMonth()==b.getMonth()&&t.getDate()<b.getDate()))age--;if(age<18)return alert('১৮ বছরের নিচে একাউন্ট করা যাবে না');signupData.birthday=v;goStep(4)}
 function nextGender(){let g=document.querySelector('input[name="gender"]:checked');if(!g)return alert('Gender সিলেক্ট করো');signupData.gender=g.value;goStep(5)}
 function nextMobile(){let m=signupMobile.value.trim(),e=signupEmail.value.trim();if(!m&&!e)return alert('Mobile number বা Email দাও');signupData.mobile=m||e;goStep(6)}
 function nextPassword(){if(signupPass.value.length<6)return alert('Password কমপক্ষে 6 অক্ষরের দাও');signupData.password=signupPass.value;goStep(7)}
