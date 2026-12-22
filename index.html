@@ -1946,6 +1946,49 @@ async function acceptCall(){
   let callRef=db.ref('calls/'+userKey(user.mobile));
   pc.onicecandidate=e=>{if(e.candidate)callRef.child('calleeCandidates').push(e.candidate.toJSON())};
   await pc.setRemoteDescription(new RTCSessionDescription(incomingCallData.offer));
+async function makePeer(){
+ pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+ localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:isVideoCall});
+ localVideo.srcObject=localStream;
+ localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+ pc.ontrack=e=>{remoteVideo.srcObject=e.streams[0];callStatus.innerText='কল চলছে...'};
+ return pc;
+}
+async function startCall(video){
+ if(!currentChatMobile)return;
+ isVideoCall=video;
+ try{
+  callName.innerText=currentChatUser.name;
+  callStatus.innerText=video?'ভিডিও কল যাচ্ছে...':'অডিও কল যাচ্ছে...';
+  callScreen.style.display='block';
+  incomingBtns.style.display='none';ongoingBtns.style.display='flex';
+  await makePeer();
+  let callRef=db.ref('calls/'+userKey(currentChatMobile));
+  pc.onicecandidate=e=>{if(e.candidate)callRef.child('callerCandidates').push(e.candidate.toJSON())};
+  let offer=await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await callRef.set({fromMobile:user.mobile,fromName:user.name,video:video,
+   status:'calling',offer:{type:offer.type,sdp:offer.sdp},time:Date.now()});
+  callRef.on('value',async s=>{
+   let d=s.val();if(!d||!pc)return;
+   if(d.answer&&!pc.currentRemoteDescription)
+    await pc.setRemoteDescription(new RTCSessionDescription(d.answer));
+   if(d.status==='rejected'||d.status==='ended'){alert('কল শেষ');cleanupCall()}
+  });
+  callRef.child('calleeCandidates').on('child_added',s=>{
+   if(pc)pc.addIceCandidate(new RTCIceCandidate(s.val())).catch(()=>{});
+  });
+ }catch(e){alert('কল করা যাচ্ছে না: '+e.message+'\nক্যামেরা/মাইকের অনুমতি দাও।');cleanupCall()}
+}
+async function acceptCall(){
+ stopRinging();
+ try{
+  incomingBtns.style.display='none';ongoingBtns.style.display='flex';
+  callStatus.innerText='কানেক্ট হচ্ছে...';
+  await makePeer();
+  let callRef=db.ref('calls/'+userKey(user.mobile));
+  pc.onicecandidate=e=>{if(e.candidate)callRef.child('calleeCandidates').push(e.candidate.toJSON())};
+  await pc.setRemoteDescription(new RTCSessionDescription(incomingCallData.offer));
   let answer=await pc.createAnswer();
   await pc.setLocalDescription(answer);
   await callRef.update({status:'accepted',answer:{type:answer.type,sdp:answer.sdp}});
@@ -1970,10 +2013,9 @@ function cleanupCall(){
  stopRinging();
  if(localStream)localStream.getTracks().forEach(t=>t.stop());
  if(pc)pc.close();
- pc=null;localStream=null;incomingCallData=null;cbStream=null;
+ pc=null;localStream=null;incomingCallData=null;
  localVideo.srcObject=null;remoteVideo.srcObject=null;
  callScreen.style.display='none';
- if(typeof cbHideCall==='function')cbHideCall();
 }
 function toggleMute(){if(!localStream)return;let t=localStream.getAudioTracks()[0];if(t)t.enabled=!t.enabled}
 function toggleCamera(){if(!localStream)return;let t=localStream.getVideoTracks()[0];if(t)t.enabled=!t.enabled}
@@ -1993,7 +2035,7 @@ function openHelpCentre(){
   supportTitle.innerText='ConnectBD Help Centre';
   openSupportChat(user.mobile);
  }
-}
+ }
 function loadSupportList(){
  if(supportListListener)supportListListener.off();
  supportListListener=db.ref('supportChats');
