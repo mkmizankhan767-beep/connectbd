@@ -2663,5 +2663,13 @@ function nextMobile(){
  signupData.mobile=m;signupData.email=e;goStep(6);
 }
  </script>
+ <div id="msgBox" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;align-items:center;justify-content:center">
+<div style="background:#242526;color:#fff;width:85%;max-width:340px;border-radius:14px;padding:22px;font-size:16px">
+<p id="msgText" style="margin:0 0 18px"></p>
+<button onclick="document.getElementById('msgBox').style.display='none'" style="float:right;background:none;border:none;color:#2d88ff;font-size:16px;font-weight:bold">OK</button>
+</div></div>
+<script>
+function showMsg(t){document.getElementById('msgText').innerText=t;document.getElementById('msgBox').style.display='flex';}
+</script>
 </body>
 </html>
