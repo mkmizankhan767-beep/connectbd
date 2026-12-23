@@ -1,6 +1,5 @@
 <!DOCTYPE html>
-<html lang="bn"><head><script src="https://cdn.jsdelivr.net/npm/eruda"></script>
-<script>eruda.init()</script>
+<html lang="bn"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ConnectBD</title><link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -1887,6 +1886,7 @@ async function rejectCall(){
 }
 async function endCall(){
  stopRinging();
+}
 async function makePeer(){
  pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
  localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:isVideoCall});
@@ -1947,12 +1947,24 @@ async function acceptCall(){
   let callRef=db.ref('calls/'+userKey(user.mobile));
   pc.onicecandidate=e=>{if(e.candidate)callRef.child('calleeCandidates').push(e.candidate.toJSON())};
   await pc.setRemoteDescription(new RTCSessionDescription(incomingCallData.offer));
+  let answer=await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+  await callRef.update({status:'accepted',answer:{type:answer.type,sdp:answer.sdp}});
+  callRef.child('callerCandidates').on('child_added',s=>{
+   if(pc)pc.addIceCandidate(new RTCIceCandidate(s.val())).catch(()=>{});
+  });
+  callRef.on('value',s=>{let d=s.val();if(d&&d.status==='ended')cleanupCall()});
+ }catch(e){alert('কল ধরা যাচ্ছে না: '+e.message);cleanupCall()}
+}
 async function makePeer(){
  pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
  localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:isVideoCall});
  localVideo.srcObject=localStream;
+ cbStream=localStream;cbLocal.srcObject=localStream;
  localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
- pc.ontrack=e=>{remoteVideo.srcObject=e.streams[0];callStatus.innerText='কল চলছে...'};
+ pc.ontrack=e=>{remoteVideo.srcObject=e.streams[0];cbRemote.srcObject=e.streams[0];cbConnected();
+  if(isVideoCall){cbLocal.style.width='110px';cbLocal.style.height='160px';
+   cbLocal.style.top='16px';cbLocal.style.right='16px';cbLocal.style.border='2px solid #fff';}};
  return pc;
 }
 async function startCall(video){
