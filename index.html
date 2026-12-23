@@ -1006,7 +1006,9 @@ function showPage(id){
 }
 function postHTML(p){
  let author=allUsersData[userKey(p.mobile)]||{name:p.name};
- let liked=p.likes&&p.likes[userKey(user.mobile)];
+ let myReact=p.likes&&p.likes[userKey(user.mobile)];
+ let liked=!!myReact;
+ let reactIcons=[...new Set(Object.values(p.likes||{}).map(v=>v===true?'👍':v))].join('');
  let likeCount=p.likes?Object.keys(p.likes).length:0;
  let comments=p.comments?Object.entries(p.comments):[];
  let isMine=p.mobile===user.mobile;
@@ -1015,6 +1017,7 @@ function postHTML(p){
  <div style="flex:1;cursor:pointer" onclick="openUserProfile('${esc(p.mobile)}')"><b>${esc(p.name)}</b><br><small style="color:#b0b3b8">${new Date(p.time).toLocaleString()} • 🌎${p.edited?' • Edited':''}</small></div>
  ${isMine?`<span style="font-size:24px;cursor:pointer;padding:4px 8px" onclick="postMenu('${p.id}')">•••</span>`:''}
  </div>
+ ${p.sharedFrom?`<p style="color:#b0b3b8;margin-top:8px">↗️ ${esc(p.sharedFrom)} এর পোস্ট শেয়ার করেছে</p>`:''}
  ${p.text?`<p style="margin-top:10px">${esc(p.text)}</p>`:''}
  ${p.pinned?`<p style="color:#4599ff;margin-top:8px">📌 Pinned post</p>`:''}
  ${p.isAd?`<p style="color:#f5c542;margin-top:8px">📣 Sponsored</p>`:''}
@@ -1022,9 +1025,10 @@ function postHTML(p){
  ${p.productLink?`<p style="margin-top:8px">🔗 <a href="${esc(p.productLink)}" target="_blank" style="color:#4599ff">${esc(p.productLink)}</a></p>`:''}
  ${p.media&&p.type==='image'?`<img src="${p.media}">`:''}
  ${p.media&&p.type==='video'?`<video src="${p.media}" controls playsinline onplay="addView('${p.id}')"></video>`:''}
- <div style="margin-top:8px;color:#b0b3b8">👍 ${likeCount} &nbsp; 💬 ${comments.length} ${p.type==='video'?'&nbsp; 👁️ '+(p.views||0)+' views':''}</div>
- <div class="actions"><span class="${liked?'liked':''}" onclick="likePost('${p.id}')">👍 লাইক</span>
+ <div style="margin-top:8px;color:#b0b3b8">${reactIcons||'👍'} ${likeCount} &nbsp; 💬 ${comments.length} ${p.type==='video'?'&nbsp; 👁️ '+(p.views||0)+' views':''}</div>
+ <div class="actions"><span class="${liked?'liked':''}" onclick="likePost('${p.id}')" oncontextmenu="showReactions('${p.id}');return false" ontouchstart="reactTimer=setTimeout(()=>showReactions('${p.id}'),500)" ontouchend="clearTimeout(reactTimer)">${liked?(myReact===true?'👍':myReact):'👍'} লাইক</span>
  <span onclick="commentPost('${p.id}')">💬 কমেন্ট</span>
+ <span onclick="sharePost('${p.id}')">↗️ শেয়ার</span>
  <span onclick="savePost('${p.id}')">🔖 Save</span>
  ${!isMine?`<span onclick="reportPost('${p.id}')">⚠️ Report</span>`:''}</div>
  ${comments.map(([cid,c])=>`
@@ -1101,6 +1105,7 @@ function showStory(){
  storyViewerName.innerText=st.name;
  let mins=Math.floor((Date.now()-st.time)/60000);
  storyViewerTime.innerText=mins<1?'এইমাত্র':mins<60?mins+' মিনিট আগে':Math.floor(mins/60)+' ঘণ্টা আগে';
+ addStoryReplyBar(st);
  storyDeleteBtn.style.display=st.mobile===user.mobile?'block':'none';
  storyProgress.innerHTML=allStories.map((s,i)=>
   `<div><span style="width:${i<currentStoryIndex?100:0}%"></span></div>`).join('');
@@ -1116,6 +1121,39 @@ function showStory(){
   storyTimer=setTimeout(nextStory,5000);
  }
 }
+function addStoryReplyBar(st){
+ let old=document.getElementById('storyReplyBar');if(old)old.remove();
+ if(st.mobile===user.mobile)return;
+ let d=document.createElement('div');d.id='storyReplyBar';
+ d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:10000;display:flex;gap:10px;align-items:center;padding:14px;background:linear-gradient(transparent,rgba(0,0,0,.7))';
+ d.innerHTML='<input id="storyReplyInput" placeholder="'+esc(st.name)+' কে reply দাও..." '
+ +'onfocus="clearTimeout(storyTimer)" '
+ +'style="flex:1;background:transparent;color:#fff;border:1.5px solid #fff;border-radius:24px;padding:12px 16px;font-size:16px;outline:none">'
+ +'<span style="font-size:32px;cursor:pointer" onclick="sendStoryHeart()">❤️</span>'
+ +'<span style="font-size:28px;cursor:pointer" onclick="sendStoryReply()">➤</span>';
+ document.body.appendChild(d);
+}
+function sendStoryReply(){
+ let st=allStories[currentStoryIndex];
+ let t=document.getElementById('storyReplyInput').value.trim();
+ if(!st||!t)return;
+ if(hasBadWord(t)){checkBadWords(t,'স্টোরি Reply');return}
+ db.ref('chats/'+chatIdWith(st.mobile)+'/messages').push({
+  from:user.mobile,to:st.mobile,type:'text',seen:false,time:Date.now(),
+  text:'📸 তোমার স্টোরিতে reply: '+t
+ });
+ document.getElementById('storyReplyInput').value='';
+ alert('Reply পাঠানো হয়ে গেছে ✅');
+}
+function sendStoryHeart(){
+ let st=allStories[currentStoryIndex];
+ if(!st)return;
+ db.ref('chats/'+chatIdWith(st.mobile)+'/messages').push({
+  from:user.mobile,to:st.mobile,type:'text',seen:false,time:Date.now(),
+  text:'❤️ তোমার স্টোরিতে হার্ট দিছে'
+ });
+ alert('❤️ পাঠানো হয়ে গেছে');
+}
 function nextStory(){
  if(currentStoryIndex<allStories.length-1){currentStoryIndex++;showStory()}
  else closeStory();
@@ -1126,6 +1164,7 @@ function prevStory(){
 }
 function closeStory(){
  clearTimeout(storyTimer);
+ let b=document.getElementById('storyReplyBar');if(b)b.remove();
  storyViewer.style.display='none';
  storyMediaBox.innerHTML='';
 }
@@ -1400,10 +1439,27 @@ function uploadPhoto(input,field){
  };
  r.readAsDataURL(f);
 }
+let reactTimer=null,reactShownAt=0;
 async function likePost(id){
+ if(Date.now()-reactShownAt<800)return;
  let ref=db.ref('posts/'+id+'/likes/'+userKey(user.mobile));
  let snap=await ref.once('value');
- if(snap.exists())await ref.remove();else await ref.set(true);
+ if(snap.exists())await ref.remove();else await ref.set('👍');
+}
+function showReactions(id){
+ reactShownAt=Date.now();
+ let old=document.getElementById('reactBar');if(old)old.remove();
+ let d=document.createElement('div');d.id='reactBar';
+ d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9999;display:flex;align-items:center;justify-content:center';
+ d.onclick=()=>d.remove();
+ d.innerHTML='<div style="background:#242526;border-radius:40px;padding:12px 16px;display:flex;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.5)">'
+ +['👍','❤️','😆','😮','😢','😡'].map(e=>'<span style="font-size:38px;cursor:pointer" onclick="setReaction(\''+id+'\',\''+e+'\')">'+e+'</span>').join('')
+ +'</div>';
+ document.body.appendChild(d);
+}
+async function setReaction(id,emoji){
+ document.getElementById('reactBar').remove();
+ await db.ref('posts/'+id+'/likes/'+userKey(user.mobile)).set(emoji);
 }
 function commentPost(id){
  let post=allPosts.find(p=>p.id===id);
@@ -1433,6 +1489,36 @@ function sendComment(id){
  if(hasBadWord(c)){checkBadWords(c,'কমেন্ট');return}
  db.ref('posts/'+id+'/comments').push({name:user.name,mobile:user.mobile,text:c,time:Date.now()});
  document.getElementById('commentBox').remove();
+}
+function sharePost(id){
+ let post=allPosts.find(p=>p.id===id);
+ if(!post)return;
+ let old=document.getElementById('shareBox');if(old)old.remove();
+ let d=document.createElement('div');d.id='shareBox';
+ d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:flex-end;justify-content:center';
+ d.innerHTML='<div style="background:#242526;color:#fff;width:100%;max-width:500px;border-radius:18px 18px 0 0;padding:18px">'
+ +'<h3 style="margin:0 0 12px">↗️ পোস্ট শেয়ার করো</h3>'
+ +'<textarea id="shareCaption" rows="2" placeholder="কিছু লিখতে চাইলে লেখো..." style="width:100%;box-sizing:border-box;background:#3a3b3c;color:#fff;border:0;border-radius:12px;padding:13px;font-size:16px;outline:none"></textarea>'
+ +'<div style="display:flex;gap:10px;margin-top:12px">'
+ +'<button style="flex:1;padding:13px;background:#3a3b3c;color:#fff;border:0;border-radius:12px;font-size:16px" onclick="document.getElementById(\'shareBox\').remove()">Cancel</button>'
+ +'<button style="flex:1;padding:13px;background:#1877F2;color:#fff;border:0;border-radius:12px;font-size:16px;font-weight:bold" onclick="doShare(\''+id+'\')">শেয়ার করো</button>'
+ +'</div></div>';
+ document.body.appendChild(d);
+}
+async function doShare(id){
+ let post=allPosts.find(p=>p.id===id);
+ if(!post)return;
+ let caption=document.getElementById('shareCaption').value.trim();
+ if(hasBadWord(caption)){checkBadWords(caption,'শেয়ার');return}
+ await db.ref('posts').push({
+  name:user.name,mobile:user.mobile,
+  text:(caption?caption+'\n\n':'')+(post.text||''),
+  media:post.media||'',type:post.type||'text',
+  sharedFrom:post.name,views:0,time:Date.now()
+ });
+ await db.ref('posts/'+id+'/shares').transaction(v=>(v||0)+1);
+ document.getElementById('shareBox').remove();
+ alert('↗️ পোস্ট শেয়ার হয়ে গেছে, তোমার প্রোফাইলে দেখা যাবে');
 }
 async function addView(postId){
  let post=allPosts.find(p=>p.id===postId);
@@ -1709,6 +1795,7 @@ function openChat(mobile){
  chatName.innerText=currentChatUser.name;
  chatAvatar.innerHTML=avatarHTML(currentChatUser);
  chatAvatar.style.cursor='pointer';
+ addVoiceBtn();
  chatAvatar.onclick=()=>openUserProfile(mobile);
  cancelReply();
  if(chatListener)chatListener.off();
@@ -1717,7 +1804,6 @@ function openChat(mobile){
   currentMessages=s.val()||{};
   let list=Object.entries(currentMessages)
    .map(([id,m])=>({id,...m})).sort((a,b)=>a.time-b.time);
-  // সে পাঠানো মেসেজ আমি দেখলাম, Seen করে দাও
   list.forEach(m=>{
    if(m.from!==user.mobile&&!m.seen)
     db.ref('chats/'+chatIdWith(mobile)+'/messages/'+m.id+'/seen').set(true);
@@ -1726,16 +1812,19 @@ function openChat(mobile){
   chatBox.innerHTML=list.length?list.map(m=>{
    let mine=m.from===user.mobile;
    let quote=m.replyTo?`<div class="replyQuote"><b>${esc(m.replyTo.name)}</b><br>${esc(m.replyTo.text)}</div>`:'';
+   let press=`oncontextmenu="messageMenu('${m.id}');return false" ontouchstart="msgTimer=setTimeout(()=>messageMenu('${m.id}'),500)" ontouchend="clearTimeout(msgTimer)"`;
    let body;
    if(m.deleted)
     body=`<div class="msgBubble" style="background:transparent;border:1px solid #3a3b3c;color:#b0b3b8;font-style:italic">মেসেজটি মুছে ফেলা হয়েছে</div>`;
    else if(m.type==='image')
-    body=`<img src="${m.media}" onclick="messageMenu('${m.id}')" style="max-width:230px;border-radius:16px;cursor:pointer">`;
+    body=`<img src="${m.media}" ${press} style="max-width:230px;border-radius:16px;cursor:pointer">`;
+   else if(m.type==='audio')
+    body=`<div ${press}><audio src="${m.media}" controls style="max-width:240px"></audio></div>`;
    else if(m.type==='video')
-    body=`<video src="${m.media}" controls playsinline style="max-width:240px;border-radius:16px"></video>`;
+    body=`<div ${press}><video src="${m.media}" controls playsinline style="max-width:240px;border-radius:16px"></video></div>`;
    else
-    body=`<div class="msgBubble" onclick="messageMenu('${m.id}')"
-     style="background:${mine?'#1877F2':'#3a3b3c'}">${quote}${esc(m.text)}
+    body=`<div class="msgBubble" ${press}
+     style="background:${mine?'#1877F2':'#3a3b3c'}">${quote}${m.forwarded?'<small style="opacity:.75">↗️ Forwarded<br></small>':''}${esc(m.text)}
      ${m.edited?'<br><small style="opacity:.75">Edited</small>':''}</div>`;
    let tick='';
    if(mine&&lastMine&&m.id===lastMine.id){
@@ -1747,11 +1836,10 @@ function openChat(mobile){
    }
    return `<div class="msgRow" style="justify-content:${mine?'flex-end':'flex-start'}">
     ${mine?'':`<div class="avatar" style="width:28px;height:28px;font-size:13px;cursor:pointer" onclick="openUserProfile('${esc(m.from)}')">${avatarHTML(currentChatUser)}</div>`}
-    ${body}${tick}</div>`;
+    <div style="position:relative">${body}${m.reaction?`<span style="position:absolute;bottom:-10px;${mine?'left':'right'}:-6px;background:#242526;border-radius:12px;padding:1px 5px;font-size:14px">${m.reaction}</span>`:''}</div>${tick}</div>`;
   }).join(''):`<div class="empty">কোনো মেসেজ নাই।<br>প্রথম মেসেজটা তুমিই পাঠাও 👋</div>`;
   chatBox.scrollTop=chatBox.scrollHeight;
  });
- // Typing দেখা
  if(typingListener)typingListener.off();
  typingListener=db.ref('chats/'+chatIdWith(mobile)+'/typing/'+userKey(mobile));
  typingListener.on('value',s=>{
@@ -1775,23 +1863,106 @@ function sendTyping(){
    db.ref('chats/'+chatIdWith(currentChatMobile)+'/typing/'+userKey(user.mobile)).set(0);
  },3000);
 }
+let msgTimer=null;
 function messageMenu(msgId){
  let m=currentMessages[msgId];
  if(!m||m.deleted)return;
  let mine=m.from===user.mobile;
- let text=m.type==='image'?'🖼️ ছবি':m.type==='video'?'🎬 ভিডিও':m.text;
- let c=prompt('মেসেজ: '+text+'\n\n1 = ↩️ Reply'+
-  (mine?'\n2 = ✏️ Edit\n3 = 🗑️ Delete (সবার কাছ থেকে মুছবে)':'')+
-  '\n\nসংখ্যাটা লেখো:');
- if(c==='1'){
+ let old=document.getElementById('msgMenu');if(old)old.remove();
+ let d=document.createElement('div');d.id='msgMenu';
+ d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999';
+ d.onclick=e=>{if(e.target===d)d.remove()};
+ let barBtn='flex:1;background:none;border:0;color:#fff;font-size:15px;padding:6px 0;cursor:pointer';
+ d.innerHTML=
+ '<div style="position:absolute;left:50%;transform:translateX(-50%);bottom:110px;background:#2c2c2e;border-radius:40px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.6)">'
+ +['❤️','😆','😮','😢','😡','👍'].map(e=>'<span style="font-size:34px;cursor:pointer" onclick="setMsgReaction(\''+msgId+'\',\''+e+'\')">'+e+'</span>').join('')
+ +'</div>'
+ +'<div style="position:absolute;left:0;right:0;bottom:0;background:#1c1c1e;display:flex;padding:10px 6px 16px">'
+ +'<button style="'+barBtn+'" onclick="msgMenuAction(\''+msgId+'\',\'reply\')">↩️<br>Reply</button>'
+ +'<button style="'+barBtn+'" onclick="msgMenuAction(\''+msgId+'\',\'copy\')">📋<br>Copy</button>'
+ +(mine?'<button style="'+barBtn+';color:#e41e3f" onclick="msgMenuAction(\''+msgId+'\',\'delete\')">🗑️<br>Delete</button>':'')
+ +'<button style="'+barBtn+'" onclick="msgMore(\''+msgId+'\')">☰<br>More</button>'
+ +'</div>';
+ document.body.appendChild(d);
+ if(navigator.vibrate)navigator.vibrate(50);
+}
+async function setMsgReaction(msgId,emoji){
+ let m=currentMessages[msgId];
+ document.getElementById('msgMenu').remove();
+ let val=(m&&m.reaction===emoji)?'':emoji;
+ await db.ref('chats/'+chatIdWith(currentChatMobile)+'/messages/'+msgId+'/reaction').set(val);
+}
+function msgMenuAction(msgId,action){
+ let m=currentMessages[msgId];
+ document.getElementById('msgMenu').remove();
+ if(!m)return;
+ let text=m.type==='image'?'🖼️ ছবি':m.type==='video'?'🎬 ভিডিও':m.type==='audio'?'🎤 ভয়েস মেসেজ':m.text;
+ if(action==='reply'){
   replyingTo={id:msgId,name:m.from===user.mobile?'নিজের মেসেজ':currentChatUser.name,text:text};
   replyToName.innerText='↩️ '+replyingTo.name+' কে Reply দিচ্ছো';
   replyToText.innerText=text;
   replyBar.style.display='flex';
   chatInput.focus();
  }
- else if(c==='2'&&mine)editMessage(msgId);
- else if(c==='3'&&mine)deleteMessage(msgId);
+ else if(action==='copy'){
+  if(m.type!=='text')return alert('শুধু লেখা মেসেজ Copy করা যায়');
+  navigator.clipboard.writeText(m.text).then(()=>alert('📋 Copy হয়ে গেছে'));
+ }
+ else if(action==='delete')deleteMessage(msgId);
+ else if(action==='edit')editMessage(msgId);
+}
+function msgMore(msgId){
+ let m=currentMessages[msgId];
+ let mine=m&&m.from===user.mobile;
+ let d=document.getElementById('msgMenu');
+ let item='width:100%;padding:16px 4px;background:none;color:#fff;border:0;font-size:18px;text-align:left;cursor:pointer';
+ d.innerHTML='<div style="position:absolute;left:24px;right:24px;top:50%;transform:translateY(-50%);background:#2c2c2e;border-radius:24px;padding:22px">'
+ +'<h2 style="margin:0 0 8px;color:#fff">More</h2>'
+ +(mine&&m.type==='text'?'<button style="'+item+'" onclick="msgMenuAction(\''+msgId+'\',\'edit\')">Edit</button>':'')
+ +'<button style="'+item+'" onclick="pinMessage(\''+msgId+'\')">Pin</button>'
+ +'<button style="'+item+'" onclick="forwardMessage(\''+msgId+'\')">Forward</button>'
+ +'<button style="'+item+'" onclick="reportMessage(\''+msgId+'\')">Report</button>'
+ +'</div>';
+}
+async function pinMessage(msgId){
+ let m=currentMessages[msgId];
+ document.getElementById('msgMenu').remove();
+ if(!m)return;
+ let text=m.type==='text'?m.text:m.type==='image'?'🖼️ ছবি':m.type==='video'?'🎬 ভিডিও':'🎤 ভয়েস মেসেজ';
+ await db.ref('chats/'+chatIdWith(currentChatMobile)+'/pinned')
+  .set({text:text,name:m.from===user.mobile?user.name:currentChatUser.name,time:Date.now()});
+ alert('📌 মেসেজ Pin হয়ে গেছে');
+}
+function forwardMessage(msgId){
+ let friends=myFriends();
+ let d=document.getElementById('msgMenu');
+ d.innerHTML='<div style="position:absolute;left:24px;right:24px;top:50%;transform:translateY(-50%);background:#2c2c2e;border-radius:24px;padding:22px;max-height:70vh;overflow-y:auto">'
+ +'<h2 style="margin:0 0 8px;color:#fff">Forward</h2>'
+ +(friends.length?friends.map(u=>'<div style="display:flex;align-items:center;gap:12px;padding:12px 0;cursor:pointer;color:#fff" onclick="doForward(\''+msgId+'\',\''+esc(u.mobile)+'\')">'
+   +'<div class="avatar" style="width:46px;height:46px">'+avatarHTML(u)+'</div><b>'+esc(u.name)+'</b></div>').join('')
+  :'<p style="color:#b0b3b8">কোনো বন্ধু নাই</p>')
+ +'</div>';
+}
+async function doForward(msgId,mobile){
+ let m=currentMessages[msgId];
+ document.getElementById('msgMenu').remove();
+ if(!m)return;
+ let data={from:user.mobile,to:mobile,type:m.type,seen:false,time:Date.now(),forwarded:true};
+ if(m.type==='text')data.text=m.text;else data.media=m.media;
+ await db.ref('chats/'+chatIdWith(mobile)+'/messages').push(data);
+ alert('↗️ Forward হয়ে গেছে');
+}
+function reportMessage(msgId){
+ let m=currentMessages[msgId];
+ document.getElementById('msgMenu').remove();
+ if(!m)return;
+ db.ref('reports').push({
+  reporterName:user.name,reporterMobile:user.mobile,
+  name:m.from===user.mobile?user.name:currentChatUser.name,mobile:m.from,
+  text:'⚠️ মেসেজ Report: '+(m.type==='text'?m.text:'('+m.type+')'),
+  time:Date.now()
+ });
+ alert('⚠️ Report পাঠানো হয়ে গেছে');
 }
 function cancelReply(){
  replyingTo=null;
@@ -1813,6 +1984,47 @@ async function deleteMessage(msgId){
  await db.ref('chats/'+chatIdWith(currentChatMobile)+'/messages/'+msgId)
   .update({deleted:true,text:'',media:''});
  alert('মেসেজ মুছে গেছে 🗑️');
+}
+let voiceRecorder=null,voiceChunks=[];
+function addVoiceBtn(){
+ if(document.getElementById('voiceBtn'))return;
+ let b=document.createElement('button');
+ b.id='voiceBtn';b.innerText='🎤';
+ b.style.cssText='background:#1877F2;color:#fff;border:0;border-radius:50%;width:46px;height:46px;font-size:20px;flex-shrink:0;cursor:pointer';
+ b.ontouchstart=e=>{e.preventDefault();startVoice()};
+ b.ontouchend=e=>{e.preventDefault();stopVoice()};
+ b.onmousedown=startVoice;
+ b.onmouseup=stopVoice;
+ chatInput.parentNode.insertBefore(b,chatInput.nextSibling);
+}
+async function startVoice(){
+ if(voiceRecorder)return;
+ try{
+  let stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  voiceChunks=[];
+  voiceRecorder=new MediaRecorder(stream);
+  voiceRecorder.ondataavailable=e=>voiceChunks.push(e.data);
+  voiceRecorder.onstop=()=>{
+   stream.getTracks().forEach(t=>t.stop());
+   let blob=new Blob(voiceChunks,{type:'audio/webm'});
+   if(blob.size>2*1024*1024){alert('ভয়েসটা বেশি বড়, ছোট করে বলো');return}
+   let r=new FileReader();
+   r.onload=e=>{
+    db.ref('chats/'+chatIdWith(currentChatMobile)+'/messages').push({
+     from:user.mobile,to:currentChatMobile,media:e.target.result,
+     type:'audio',seen:false,time:Date.now()
+    });
+   };
+   r.readAsDataURL(blob);
+  };
+  voiceRecorder.start();
+  document.getElementById('voiceBtn').innerText='🔴';
+ }catch(e){alert('মাইকের অনুমতি দাও: '+e.message)}
+}
+function stopVoice(){
+ if(!voiceRecorder)return;
+ voiceRecorder.stop();voiceRecorder=null;
+ document.getElementById('voiceBtn').innerText='🎤';
 }
 function sendMsg(){
  if(!currentChatMobile)return;
@@ -2844,7 +3056,7 @@ function nextMobile(){
 </div></div>
 <script>
 function showMsg(t){document.getElementById('msgText').innerText=t;document.getElementById('msgBox').style.display='flex';}
- window.alert=function(t){showMsg(t)};
+window.alert=function(t){showMsg(t)};
 </script>
  <div id="cbCall">
  <video id="cbRemote" autoplay playsinline></video>
