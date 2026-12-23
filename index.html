@@ -1414,9 +1414,25 @@ function commentPost(id){
    if(!isFriend)return alert('শুধু বন্ধুরা এই পোস্টে কমেন্ট করতে পারবে 👥');
   }
  }
- let c=prompt('কমেন্ট লেখো:');if(!c)return;
+ let old=document.getElementById('commentBox');if(old)old.remove();
+ let d=document.createElement('div');d.id='commentBox';
+ d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:flex-end;justify-content:center';
+ d.innerHTML='<div style="background:#242526;color:#fff;width:100%;max-width:500px;border-radius:18px 18px 0 0;padding:18px">'
+ +'<h3 style="margin:0 0 12px">💬 কমেন্ট লেখো</h3>'
+ +'<textarea id="commentInput" rows="3" placeholder="তোমার কমেন্ট..." style="width:100%;box-sizing:border-box;background:#3a3b3c;color:#fff;border:0;border-radius:12px;padding:13px;font-size:16px;outline:none"></textarea>'
+ +'<div style="display:flex;gap:10px;margin-top:12px">'
+ +'<button style="flex:1;padding:13px;background:#3a3b3c;color:#fff;border:0;border-radius:12px;font-size:16px" onclick="document.getElementById(\'commentBox\').remove()">Cancel</button>'
+ +'<button style="flex:1;padding:13px;background:#1877F2;color:#fff;border:0;border-radius:12px;font-size:16px;font-weight:bold" onclick="sendComment(\''+id+'\')">পাঠাও ➤</button>'
+ +'</div></div>';
+ document.body.appendChild(d);
+ setTimeout(()=>document.getElementById('commentInput').focus(),200);
+}
+function sendComment(id){
+ let c=document.getElementById('commentInput').value.trim();
+ if(!c)return alert('আগে কিছু লেখো');
  if(hasBadWord(c)){checkBadWords(c,'কমেন্ট');return}
  db.ref('posts/'+id+'/comments').push({name:user.name,mobile:user.mobile,text:c,time:Date.now()});
+ document.getElementById('commentBox').remove();
 }
 async function addView(postId){
  let post=allPosts.find(p=>p.id===postId);
