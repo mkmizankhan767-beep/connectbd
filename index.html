@@ -1484,13 +1484,28 @@ async function checkBadWords(text,contentType,contentId){
 function reportPost(postId){
  let post=allPosts.find(p=>p.id===postId);
  if(!post)return;
- let reason=prompt('কেন Report করছো?\n\n1 = 🖼️ খারাপ ছবি/ভিডিও\n2 = 🤬 খারাপ ভাষা\n3 = 😡 হয়রানি / গালাগালি\n4 = 🎭 ভুয়া / প্রতারণা\n\nসংখ্যাটা লেখো:');
- let reasons={'1':'খারাপ ছবি/ভিডিও','2':'খারাপ ভাষা','3':'হয়রানি/গালাগালি','4':'ভুয়া/প্রতারণা'};
- if(!reasons[reason])return;
+ let old=document.getElementById('reportBox');if(old)old.remove();
+ let d=document.createElement('div');d.id='reportBox';
+ d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+ let btn='width:100%;padding:14px;margin-top:10px;background:#3a3b3c;color:#fff;border:0;border-radius:12px;font-size:16px;text-align:left';
+ d.innerHTML='<div style="background:#242526;color:#fff;width:100%;max-width:340px;border-radius:16px;padding:20px">'
+ +'<h3 style="margin:0">⚠️ কেন Report করছো?</h3>'
+ +'<button style="'+btn+'" onclick="sendReport(\''+postId+'\',\'খারাপ ছবি/ভিডিও\')">🖼️ খারাপ ছবি/ভিডিও</button>'
+ +'<button style="'+btn+'" onclick="sendReport(\''+postId+'\',\'খারাপ ভাষা\')">🤬 খারাপ ভাষা</button>'
+ +'<button style="'+btn+'" onclick="sendReport(\''+postId+'\',\'হয়রানি/গালাগালি\')">😡 হয়রানি / গালাগালি</button>'
+ +'<button style="'+btn+'" onclick="sendReport(\''+postId+'\',\'ভুয়া/প্রতারণা\')">🎭 ভুয়া / প্রতারণা</button>'
+ +'<button style="'+btn+';background:none;color:#2d88ff;text-align:center;font-weight:bold" onclick="document.getElementById(\'reportBox\').remove()">Cancel</button>'
+ +'</div>';
+ document.body.appendChild(d);
+}
+function sendReport(postId,reason){
+ let post=allPosts.find(p=>p.id===postId);
+ document.getElementById('reportBox').remove();
+ if(!post)return;
  db.ref('reports').push({
   reporterName:user.name,reporterMobile:user.mobile,
   name:post.name,mobile:post.mobile,postId:postId,
-  text:'⚠️ Report: '+reasons[reason]+' | পোস্ট: '+(post.text||'(ছবি/ভিডিও)'),
+  text:'⚠️ Report: '+reason+' | পোস্ট: '+(post.text||'(ছবি/ভিডিও)'),
   time:Date.now()
  });
  alert('⚠️ Report পাঠানো হয়ে গেছে।\nঅ্যাডমিন দেখে ব্যবস্থা নিবে।');
@@ -2813,6 +2828,7 @@ function nextMobile(){
 </div></div>
 <script>
 function showMsg(t){document.getElementById('msgText').innerText=t;document.getElementById('msgBox').style.display='flex';}
+ window.alert=function(t){showMsg(t)};
 </script>
  <div id="cbCall">
  <video id="cbRemote" autoplay playsinline></video>
