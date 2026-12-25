@@ -875,12 +875,29 @@ async function finishSignup(){
 async function login(){
  let m=loginMobile.value.trim(),p=loginPass.value;
  if(!m)return alert('Mobile number or email দাও');
+ if(!p)return alert('Password দাও');
  try{
+  let found=null;
+  // প্রথমে মোবাইল নাম্বার দিয়ে খুঁজবে
   let snap=await db.ref('users/'+userKey(m)).once('value');
-  if(!snap.exists()){alert('❌ এই নম্বরে অ্যাকাউন্ট নাই! আগে Create new account করো।');return}
-  let found=snap.val();if(found.password!==p){alert('❌ Password ভুল!');return}
-  if(found.banned){alert('🚫 তোমার অ্যাকাউন্ট Ban করা হইছে।');return}
-  user=found;localStorage.setItem('cbd_user',JSON.stringify(user));startApp();
+  if(snap.exists())found=snap.val();
+  // না পেলে ইমেইল অথবা নাম্বার মিলিয়ে সব অ্যাকাউন্টে খুঁজবে
+  if(!found){
+   let all=await db.ref('users').once('value');
+   let users=all.val()||{};
+   let key=Object.keys(users).find(k=>{
+    let u=users[k];
+    return (u.email&&u.email.toLowerCase()===m.toLowerCase())
+     ||(u.mobile&&u.mobile.replace(/[\s-]/g,'')===m.replace(/[\s-]/g,''));
+   });
+   if(key)found=users[key];
+  }
+  if(!found){alert('এই নাম্বার বা ইমেইলে অ্যাকাউন্ট নাই! আগে Create new account করো।');return}
+  if(found.password!==p){alert('Password ভুল!');return}
+  if(found.banned){alert('তোমার অ্যাকাউন্ট Ban করা হইছে।');return}
+  user=found;
+  localStorage.setItem('cbd_user',JSON.stringify(user));
+  startApp();
  }catch(e){alert('সমস্যা: '+e.message)}
 }
 function logout(){localStorage.removeItem('cbd_user');localStorage.removeItem('cbd_lastPage');location.reload()}
@@ -986,6 +1003,18 @@ function addAnotherAccount(){
  localStorage.removeItem('cbd_lastPage');
  location.reload();
 }
+function profileLink(mobile){
+ return 'https://connectbd.app/profile.php?id='+mobile;
+}
+function copyProfileLink(){
+ let text=profileLink(user.mobile);
+ if(navigator.clipboard){
+  navigator.clipboard.writeText(text).then(()=>alert('তোমার প্রোফাইল লিংক কপি হয়ে গেছে'));
+ }else{
+  prompt('এইটা কপি করো:',text);
+ }
+ closeProfileSheet();
+}
 function openProfileSettings(){
  showProfileSheet(`
  <div class="sheetTitle">Profile Settings</div>
@@ -1003,7 +1032,11 @@ function openProfileSettings(){
  <div class="sheetRow" onclick="closeProfileSheet();openDashboard()"><span data-icon="shield"></span><div>Account status</div></div>
  <div class="sheetHead">Sharing</div>
  <div class="sheetRow" onclick="showMyQr()"><span data-icon="qr"></span><div>QR code</div></div>
- <div class="sheetRow" onclick="copyProfileLink()"><span data-icon="copy"></span><div>Copy link to profile</div></div>
+ <div style="padding:6px 20px 4px;color:#b0b3b8;font-size:15px">Your profile link</div>
+ <div style="margin:6px 20px;background:#18191a;border-radius:12px;padding:14px 16px;color:#e4e6eb;font-size:16px;word-break:break-all">${profileLink(user.mobile)}</div>
+ <div style="padding:10px 20px 4px">
+  <button onclick="copyProfileLink()" style="width:100%;padding:14px;border:none;border-radius:12px;background:#3a3b3c;color:#fff;font-size:17px;font-weight:bold;cursor:pointer">Copy link</button>
+ </div>
  <div class="sheetHead">Account</div>
  <div class="sheetRow" onclick="openSwitchAccount()"><span data-icon="switchAcc"></span><div>Switch account</div></div>
  <div class="sheetRow" style="color:#e41e3f" onclick="logout()"><span data-icon="back"></span><div>Log out</div></div>`);
