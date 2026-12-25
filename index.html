@@ -810,14 +810,40 @@ const stepVoiceEn={
  6:'Create a password. Use at least six characters. Remember it. Then tap Next.',
  7:'Almost done. Tap I agree to create your account.'
 };
+let guideAudio=null;
+let guideQueue=[];
 function speak(text){
- if(!voiceOn||!('speechSynthesis' in window))return;
- speechSynthesis.cancel();
- let u=new SpeechSynthesisUtterance(text);
- u.lang=appLang==='bn'?'bn-BD':'en-US';u.rate=0.95;
- let v=speechSynthesis.getVoices().find(v=>v.lang.startsWith(appLang));
- if(v)u.voice=v;
- speechSynthesis.speak(u);
+ if(!voiceOn||!text)return;
+ stopSpeak();
+ guideQueue=String(text).split(/[।.!?]/).map(s=>s.trim()).filter(Boolean);
+ playGuide();
+}
+function playGuide(){
+ let text=guideQueue.shift();
+ if(!text||!voiceOn)return;
+ let tl=appLang==='bn'?'bn':'en';
+ let url='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl='
+  +tl+'&q='+encodeURIComponent(text);
+ guideAudio=new Audio(url);
+ guideAudio.onended=playGuide;
+ guideAudio.onerror=()=>{
+  try{
+   speechSynthesis.cancel();
+   let u=new SpeechSynthesisUtterance(text);
+   u.lang=appLang==='bn'?'bn-BD':'en-US';
+   u.rate=0.95;
+   let v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith(appLang));
+   if(v)u.voice=v;
+   u.onend=playGuide;
+   speechSynthesis.speak(u);
+  }catch(e){playGuide()}
+ };
+ guideAudio.play().catch(()=>{});
+}
+function stopSpeak(){
+ guideQueue=[];
+ if(guideAudio){guideAudio.pause();guideAudio=null}
+ try{speechSynthesis.cancel()}catch(e){}
 }
 function goStep(n){
  currentStep=n;
@@ -828,14 +854,15 @@ function goStep(n){
 function toggleVoice(){
  voiceOn=!voiceOn;
  localStorage.setItem('cbd_voice',voiceOn?'on':'off');
- document.querySelectorAll('.voiceBtn').forEach(b=>b.innerText=voiceOn?'🔊 [CC]':'🔇 [CC]');
+ document.querySelectorAll('.voiceBtn').forEach(b=>b.innerText=voiceOn?'Voice On [CC]':'Voice Off [CC]');
  if(voiceOn)speak(appLang==='bn'?stepVoice[currentStep]:stepVoiceEn[currentStep]);
- else if('speechSynthesis' in window)speechSynthesis.cancel();
+ else stopSpeak();
 }
 function toggleLang(){
  appLang=appLang==='bn'?'en':'bn';
  localStorage.setItem('cbd_lang',appLang);
- document.querySelectorAll('.langBtn').forEach(b=>b.innerText=appLang==='bn'?'🌐 EN':'🌐 বাংলা');
+ document.querySelectorAll('.langBtn').forEach(b=>b.innerText=appLang==='bn'?'EN':'বাংলা');
+ if(typeof applyLanguage==='function')applyLanguage();
  speak(appLang==='bn'?stepVoice[currentStep]:stepVoiceEn[currentStep]);
 }
 
