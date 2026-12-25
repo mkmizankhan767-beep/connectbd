@@ -719,6 +719,7 @@ window.addEventListener('load',()=>{
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script>
 const ADMIN_MOBILE="01905721090";
 const firebaseConfig={apiKey:"AIzaSyDVcqJvbejMbIi01eOpSEqQ9PWx5CBvdF0",authDomain:"connectbd-b0875.firebaseapp.com",databaseURL:"https://connectbd-b0875-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"connectbd-b0875",storageBucket:"connectbd-b0875.firebasestorage.app",messagingSenderId:"951908126129",appId:"1:951908126129:web:fade732f0f85cf71dd0190",measurementId:"G-GNHXB2WD98"};
@@ -4424,6 +4425,60 @@ document.addEventListener('focusout',e=>{
  fillNew();
  setInterval(fillNew,1000);
 })();
+ // Push notification permission + token
+const VAPID_KEY='BMqoJdU8QFYdvf_5OXs4B8GOoNB6EJQN01Edr1LdPEKtFxu8x0Eas_fk9ml7ArP2FhONwnDMWLGM-02noXJVlTE';
+async function enableNotifications(){
+ try{
+  if(!('Notification' in window)||!user)return;
+  let perm=await Notification.requestPermission();
+  if(perm!=='granted')return;
+  let reg=await navigator.serviceWorker.register('sw.js');
+  let token=await firebase.messaging().getToken({
+   vapidKey:VAPID_KEY,
+   serviceWorkerRegistration:reg
+  });
+  if(token){
+   await db.ref('users/'+userKey(user.mobile)+'/fcmToken').set(token);
+   console.log('Notification token saved');
+  }
+ }catch(e){console.log('Notification error',e)}
+}
+document.addEventListener('click',function askNotif(){
+ document.removeEventListener('click',askNotif);
+ if(user)enableNotifications();
+});
+firebase.messaging().onMessage(payload=>{
+ let d=payload.data||{};
+ showMsg((d.title||'ConnectBD')+': '+(d.body||''));
+});
+ // Update notice + shortcuts + share
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('sw.js').then(reg=>{
+  reg.addEventListener('updatefound',()=>{
+   let nw=reg.installing;
+   nw.addEventListener('statechange',()=>{
+    if(nw.state==='installed'&&navigator.serviceWorker.controller){
+     let bar=document.createElement('div');
+     bar.innerHTML='নতুন আপডেট আসছে <button style="margin-left:10px;background:#fff;color:#1877f2;border:none;border-radius:8px;padding:6px 14px;font-weight:bold">আপডেট করো</button>';
+     bar.style.cssText='position:fixed;left:16px;right:16px;bottom:140px;z-index:9999;background:#1877f2;color:#fff;border-radius:12px;padding:14px;font-size:15px;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.4)';
+     bar.querySelector('button').onclick=()=>location.reload();
+     document.body.appendChild(bar);
+    }
+   });
+  });
+ });
+}
+window.addEventListener('load',()=>{
+ let q=new URLSearchParams(location.search);
+ let page=q.get('page');
+ if(page&&typeof showPage==='function')showPage(page);
+ let shared=q.get('text')||q.get('url')||q.get('title');
+ if(shared){
+  let box=document.getElementById('postText');
+  if(box)box.value=shared;
+  showMsg('শেয়ার করা লেখাটা পোস্টের ঘরে বসানো হইছে');
+ }
+});
 </script>
 </body>
 </html>
