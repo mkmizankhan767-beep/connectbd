@@ -723,7 +723,7 @@ const ADMIN_MOBILE="01905721090";
 const firebaseConfig={apiKey:"AIzaSyDVcqJvbejMbIi01eOpSEqQ9PWx5CBvdF0",authDomain:"connectbd-b0875.firebaseapp.com",databaseURL:"https://connectbd-b0875-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"connectbd-b0875",storageBucket:"connectbd-b0875.firebasestorage.app",messagingSenderId:"951908126129",appId:"1:951908126129:web:fade732f0f85cf71dd0190",measurementId:"G-GNHXB2WD98"};
 firebase.initializeApp(firebaseConfig);const db=firebase.database();
 const auth=firebase.auth();
- 
+
 let splashClosed=false;
 function closeSplash(){if(splashClosed)return;splashClosed=true;let s=document.getElementById('splash');s.style.opacity='0';setTimeout(()=>s.style.display='none',600)}
 if(sessionStorage.getItem('splashSeen')){document.getElementById('splash').style.display='none';splashClosed=true}
@@ -733,18 +733,13 @@ let user=JSON.parse(localStorage.getItem('cbd_user')||'null');
 let allPosts=[],allStories=[],allUsersData={},myRequests={},sentRequests={},signupData={};
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function avatarHTML(u){return u&&u.profilePhoto?`<img src="${u.profilePhoto}">`:esc((u&&u.name?u.name:'C')[0])}
+
 let voiceOn=localStorage.getItem('cbd_voice')!=='off';
 let currentStep=0;
-function speak(text){
- if(!voiceOn||!('speechSynthesis' in window))return;
- speechSynthesis.cancel();
- let u=new SpeechSynthesisUtterance(text);
- u.lang='bn-BD';u.rate=0.95;
- let voices=speechSynthesis.getVoices();
- let bn=voices.find(v=>v.lang.startsWith('bn'));
- if(bn)u.voice=bn;
- speechSynthesis.speak(u);
-}
+let appLang=localStorage.getItem('cbd_lang')||'bn';
+let guideAudio=null;
+let guideQueue=[];
+
 const stepVoice={
  0:'ConnectBD তে স্বাগতম। তোমার অ্যাকাউন্ট থাকলে মোবাইল নম্বর আর পাসওয়ার্ড দিয়ে Log in বাটনে চাপ দাও। অ্যাকাউন্ট না থাকলে নিচে Create new account বাটনে চাপ দাও।',
  1:'নতুন অ্যাকাউন্ট বানাতে নিচে Get started বাটনে চাপ দাও।',
@@ -755,51 +750,6 @@ const stepVoice={
  6:'এবার একটা পাসওয়ার্ড বানাও। কমপক্ষে ছয়টা অক্ষর বা সংখ্যা দাও। পাসওয়ার্ডটা মনে রেখো। তারপর Next বাটনে চাপ দাও।',
  7:'সব শেষ। এখন I agree বাটনে চাপ দিলেই তোমার অ্যাকাউন্ট তৈরি হয়ে যাবে।'
 };
-function toggleVoice(){
- voiceOn=!voiceOn;
- localStorage.setItem('cbd_voice',voiceOn?'on':'off');
- document.querySelectorAll('.voiceBtn').forEach(b=>b.innerText=voiceOn?'🔊 [CC]':'🔇 [CC]');
- if(voiceOn)speak(stepVoice[currentStep]);
- else if('speechSynthesis' in window)speechSynthesis.cancel();
-}
- const alertVoice={
- 'Wrong password':'পাসওয়ার্ড ভুল হয়েছে। আবার ঠিক করে লেখো।',
- 'User not found':'এই নম্বরে কোনো অ্যাকাউন্ট নাই। নম্বরটা ঠিক আছে কিনা দেখো, অথবা নতুন অ্যাকাউন্ট বানাও।',
- 'Enter mobile number and password':'আগে মোবাইল নম্বর আর পাসওয়ার্ড লেখো, তারপর Log in বাটনে চাপ দাও।',
- 'Enter your name':'আগে তোমার নামটা লেখো, তারপর Next বাটনে চাপ দাও।',
- 'Select date of birth':'আগে তোমার জন্ম তারিখটা বাছাই করো।',
- 'Select gender':'আগে ছেলে না মেয়ে, সেটা বাছাই করো।',
- 'Enter valid mobile number':'মোবাইল নম্বরটা ঠিকমতো লেখো। নম্বরটা এগারো সংখ্যার হতে হবে।',
- 'Password must be at least 6 characters':'পাসওয়ার্ডটা আরেকটু বড় করো। কমপক্ষে ছয়টা অক্ষর বা সংখ্যা দাও।',
- 'Account created':'অভিনন্দন! তোমার অ্যাকাউন্ট তৈরি হয়ে গেছে।'
-};
-const oldAlert=window.alert;
-window.alert=function(msg){
- speak(alertVoice[msg]||msg);
- showMsg(msg);
-};
-function goStep(n){
- currentStep=n;
- document.querySelectorAll('.authStep').forEach(s=>s.style.display='none');
- document.getElementById('step'+n).style.display='block';
- speak(stepVoice[n]);
-}
-document.addEventListener('click',function firstTap(){
- if(document.getElementById('authPage').style.display!=='none')
-  speak(stepVoice[0]);
- document.removeEventListener('click',firstTap);
-});
- // 2. Password eye
-function togglePass(el){
- let input=el.previousElementSibling;
- if(!input)return;
- input.type=input.type==='password'?'text':'password';
- el.innerText=input.type==='password'?'👁️':'🙈';
- speak(input.type==='password'?'পাসওয়ার্ড লুকানো হয়েছে':'পাসওয়ার্ড দেখা যাচ্ছে');
-}
-
-// 4. Bangla / English voice
-let appLang=localStorage.getItem('cbd_lang')||'bn';
 const stepVoiceEn={
  0:'Welcome to ConnectBD. If you have an account, enter your mobile number and password, then tap Log in. If not, tap Create new account below.',
  1:'Tap Get started below to create a new account.',
@@ -810,8 +760,18 @@ const stepVoiceEn={
  6:'Create a password. Use at least six characters. Remember it. Then tap Next.',
  7:'Almost done. Tap I agree to create your account.'
 };
-let guideAudio=null;
-let guideQueue=[];
+const alertVoice={
+ 'Wrong password':'পাসওয়ার্ড ভুল হয়েছে। আবার ঠিক করে লেখো।',
+ 'User not found':'এই নম্বরে কোনো অ্যাকাউন্ট নাই। নম্বরটা ঠিক আছে কিনা দেখো, অথবা নতুন অ্যাকাউন্ট বানাও।',
+ 'Enter mobile number and password':'আগে মোবাইল নম্বর আর পাসওয়ার্ড লেখো, তারপর Log in বাটনে চাপ দাও।',
+ 'Enter your name':'আগে তোমার নামটা লেখো, তারপর Next বাটনে চাপ দাও।',
+ 'Select date of birth':'আগে তোমার জন্ম তারিখটা বাছাই করো।',
+ 'Select gender':'আগে ছেলে না মেয়ে, সেটা বাছাই করো।',
+ 'Enter valid mobile number':'মোবাইল নম্বরটা ঠিকমতো লেখো। নম্বরটা এগারো সংখ্যার হতে হবে।',
+ 'Password must be at least 6 characters':'পাসওয়ার্ডটা আরেকটু বড় করো। কমপক্ষে ছয়টা অক্ষর বা সংখ্যা দাও।',
+ 'Account created':'অভিনন্দন! তোমার অ্যাকাউন্ট তৈরি হয়ে গেছে।'
+};
+
 function speak(text){
  if(!voiceOn||!text)return;
  stopSpeak();
@@ -822,23 +782,27 @@ function playGuide(){
  let text=guideQueue.shift();
  if(!text||!voiceOn)return;
  let tl=appLang==='bn'?'bn':'en';
- let url='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl='
+ let url='https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl='
   +tl+'&q='+encodeURIComponent(text);
- guideAudio=new Audio(url);
+ guideAudio=new Audio();
+ guideAudio.referrerPolicy='no-referrer';
+ guideAudio.src=url;
  guideAudio.onended=playGuide;
- guideAudio.onerror=()=>{
-  try{
-   speechSynthesis.cancel();
-   let u=new SpeechSynthesisUtterance(text);
-   u.lang=appLang==='bn'?'bn-BD':'en-US';
-   u.rate=0.95;
-   let v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith(appLang));
-   if(v)u.voice=v;
-   u.onend=playGuide;
-   speechSynthesis.speak(u);
-  }catch(e){playGuide()}
- };
- guideAudio.play().catch(()=>{});
+ guideAudio.onerror=()=>deviceVoice(text);
+ guideAudio.play().catch(()=>deviceVoice(text));
+}
+function deviceVoice(text){
+ try{
+  speechSynthesis.cancel();
+  let u=new SpeechSynthesisUtterance(text);
+  u.lang=appLang==='bn'?'bn-BD':'en-US';
+  u.rate=0.95;
+  let v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith(appLang));
+  if(v)u.voice=v;
+  u.onend=playGuide;
+  u.onerror=playGuide;
+  speechSynthesis.speak(u);
+ }catch(e){playGuide()}
 }
 function stopSpeak(){
  guideQueue=[];
@@ -865,7 +829,23 @@ function toggleLang(){
  if(typeof applyLanguage==='function')applyLanguage();
  speak(appLang==='bn'?stepVoice[currentStep]:stepVoiceEn[currentStep]);
 }
-
+const oldAlert=window.alert;
+window.alert=function(msg){
+ speak(alertVoice[msg]||msg);
+ showMsg(msg);
+};
+document.addEventListener('click',function firstTap(){
+ document.removeEventListener('click',firstTap);
+ let authPageEl=document.getElementById('authPage');
+ if(authPageEl&&authPageEl.style.display!=='none')
+  speak(appLang==='bn'?stepVoice[0]:stepVoiceEn[0]);
+});
+function togglePass(el){
+ let input=el.previousElementSibling;
+ if(!input)return;
+ input.type=input.type==='password'?'text':'password';
+ speak(input.type==='password'?'পাসওয়ার্ড লুকানো হয়েছে':'পাসওয়ার্ড দেখা যাচ্ছে');
+}
 function forgotPassword(){
  let mobile=prompt(appLang==='bn'?'তোমার মোবাইল নম্বরটা লেখো':'Enter your mobile number');
  if(!mobile)return;
@@ -878,7 +858,7 @@ function forgotPassword(){
    alert(appLang==='bn'?'পাসওয়ার্ড বদলে গেছে। এখন নতুন পাসওয়ার্ড দিয়ে লগইন করো।':'Password changed. Now log in with your new password.');
   });
  });
-  }
+}
 function toggleEmail(e){mobileBox.style.display=e?'none':'block';emailBox.style.display=e?'block':'none'}
 function nextName(){let f=firstName.value.trim(),l=lastName.value.trim();if(!f)return alert('First name দাও');signupData.name=(f+' '+l).trim();goStep(3)}
 function nextBirthday(){let v=document.getElementById('birthday').value;if(!v)return alert('Birthday দাও');let b=new Date(v),t=new Date(),age=t.getFullYear()-b.getFullYear();if(t.getMonth()<b.getMonth()||(t.getMonth()==b.getMonth()&&t.getDate()<b.getDate()))age--;if(age<18)return alert('১৮ বছরের নিচে একাউন্ট করা যাবে না');signupData.birthday=v;goStep(4)}
@@ -890,13 +870,13 @@ async function finishSignup(){
  let name=signupData.name.trim(),mobile=signupData.mobile.trim();
  try{
   let snap=await db.ref('users/'+userKey(mobile)).once('value');
-  if(snap.exists()){alert('❌ এই নম্বর দিয়ে ইতিমধ্যে অ্যাকাউন্ট আছে! Log in করো।');goStep(5);return}
+  if(snap.exists()){alert('এই নম্বর দিয়ে ইতিমধ্যে অ্যাকাউন্ট আছে! Log in করো।');goStep(5);return}
   let nameSnap=await db.ref('users').orderByChild('nameLower').equalTo(name.toLowerCase()).once('value');
-  if(nameSnap.exists()){alert('❌ এই নামে ইতিমধ্যে অ্যাকাউন্ট আছে! অন্য নাম দাও।');goStep(2);return}
+  if(nameSnap.exists()){alert('এই নামে ইতিমধ্যে অ্যাকাউন্ট আছে! অন্য নাম দাও।');goStep(2);return}
   signupData.nameLower=name.toLowerCase();signupData.createdAt=new Date().toISOString();
   await db.ref('users/'+userKey(mobile)).set(signupData);
   user=signupData;localStorage.setItem('cbd_user',JSON.stringify(user));
-  alert('ConnectBD অ্যাকাউন্ট তৈরি হয়ে গেছে! 🎉');startApp();
+  alert('ConnectBD অ্যাকাউন্ট তৈরি হয়ে গেছে!');startApp();
  }catch(e){alert('সমস্যা: '+e.message)}
 }
 async function login(){
