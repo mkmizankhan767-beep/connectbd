@@ -159,6 +159,7 @@
 .cbBtn{width:60px;height:60px;border-radius:50%;border:none;background:#333;color:#fff;font-size:24px;cursor:pointer}
 .cbBtn.off{background:#fff;color:#000}
 #cbEnd{background:#e41e3f}
+.menuList p{display:flex;align-items:center;gap:12px;justify-content:flex-start}
 </style></head><body>
 
 <div id="splash" onclick="closeSplash()">
@@ -244,14 +245,19 @@
 
 <div id="app" style="display:none">
 <div class="fbHeader"><div id="headerTitle">ConnectBD</div>
-<div style="font-size:26px"><span style="cursor:pointer" onclick="toggleCreateMenu(event)">+</span> &nbsp; <span style="cursor:pointer" onclick="openSearch()">🔍</span> &nbsp; <span onclick="openMessenger()">💬</span></div></div>
+<div style="display:flex;align-items:center;gap:18px">
+<span style="cursor:pointer" onclick="toggleCreateMenu(event)"><span data-icon="plus"></span></span>
+<span style="cursor:pointer" onclick="openSearch()"><span data-icon="search"></span></span>
+<span style="cursor:pointer" onclick="openMessenger()"><span data-icon="message"></span></span>
+</div></div>
 <div id="createMenu">
-<div onclick="createAction('reel')"><span>🎬</span> Reel</div>
-<div onclick="createAction('post')"><span>🖋️</span> Post</div>
-<div onclick="createAction('story')"><span>+</span> Story</div>
-<div onclick="createAction('live')"><span>📹</span> Live</div>
-<div onclick="createAction('note')"><span>?🗞️</span> Note</div>
+<div onclick="createAction('reel')"><span data-icon="video"></span> Reel</div>
+<div onclick="createAction('post')"><span data-icon="pen"></span> Post</div>
+<div onclick="createAction('story')"><span data-icon="plus"></span> Story</div>
+<div onclick="createAction('live')"><span data-icon="live"></span> Live</div>
+<div onclick="createAction('note')"><span data-icon="note"></span> Note</div>
 </div>
+
 <input type="file" id="reelInput" accept="video/*" style="display:none" onchange="uploadReel(this)">
 <div id="liveScreen">
 <video id="liveVideo" autoplay playsinline muted></video>
@@ -350,17 +356,17 @@ style="flex:1;padding:14px 18px;background:#242526;border:none;border-radius:30p
 <div id="chat" class="page">
 <div id="messengerList">
 <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 4px">
-<h1 style="font-size:30px">Chats</h1><span style="font-size:24px">✏️</span></div>
-<input id="chatSearch" placeholder="🔍 Search Messenger" oninput="renderMessengerList()"
+<h1 style="font-size:30px">Chats</h1><span data-icon="edit"></span></div>
+<input id="chatSearch" placeholder="Search Messenger" oninput="renderMessengerList()"
 style="width:100%;padding:13px 16px;background:#242526;border:none;border-radius:30px;color:#fff;outline:none;margin-bottom:14px">
 <div id="friendChatList"></div></div>
 <div id="conversation" style="display:none">
 <div style="display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #2d2e2f">
-<span style="font-size:26px;cursor:pointer" onclick="backToChats()">←</span>
+<span style="cursor:pointer" onclick="backToChats()"><span data-icon="back"></span></span>
 <div class="avatar" id="chatAvatar">C</div>
 <div style="flex:1"><b id="chatName"></b><br><small style="color:#42b883">● Active now</small></div>
-<span style="font-size:24px;cursor:pointer" onclick="startCall(false)">📞</span>
-<span style="font-size:26px;cursor:pointer" onclick="startCall(true)">🎥</span></div>
+<span style="cursor:pointer" onclick="startCall(false)"><span data-icon="phone"></span></span>
+<span style="cursor:pointer" onclick="startCall(true)"><span data-icon="live"></span></span></div>
 <div id="chatBox" style="height:calc(100vh - 245px);overflow-y:auto;padding:14px 4px"></div>
 <div id="typingBox" style="display:none;padding:4px 6px;align-items:center;gap:8px">
 <div class="avatar" id="typingAvatar" style="width:30px;height:30px;font-size:14px">C</div>
@@ -369,14 +375,14 @@ style="width:100%;padding:13px 16px;background:#242526;border:none;border-radius
 <div id="replyBar">
 <div style="flex:1"><small style="color:#4599ff" id="replyToName"></small>
 <p id="replyToText" style="color:#b0b3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></p></div>
-<span style="font-size:24px;cursor:pointer" onclick="cancelReply()">✕</span></div>
-<div style="display:flex;align-items:center;gap:8px;padding:8px 2px">
-<span style="font-size:28px;color:#1877F2;cursor:pointer" onclick="chatMedia.click()">⊕</span>
-<span style="font-size:26px;cursor:pointer" onclick="chatMedia.click()">🖼️</span>
+<span style="cursor:pointer" onclick="cancelReply()"><span data-icon="close"></span></span></div>
+<div style="display:flex;align-items:center;gap:10px;padding:8px 2px">
+<span style="color:#1877F2;cursor:pointer" onclick="chatMedia.click()"><span data-icon="plus"></span></span>
+<span style="color:#1877F2;cursor:pointer" onclick="chatMedia.click()"><span data-icon="image"></span></span>
 <input type="file" id="chatMedia" accept="image/*,video/*" style="display:none" onchange="sendChatMedia(this)">
 <input id="chatInput" placeholder="Aa" onkeydown="if(event.key==='Enter')sendMsg()" oninput="sendTyping()"
 style="flex:1;padding:13px 16px;background:#242526;border:none;border-radius:30px;color:#fff;outline:none">
-<span style="font-size:28px;color:#1877F2;cursor:pointer" onclick="sendMsg()">➤</span></div></div>
+<span style="color:#1877F2;cursor:pointer" onclick="sendMsg()"><span data-icon="send"></span></span></div></div>
 <div id="callScreen" style="display:none;position:fixed;inset:0;background:#000;z-index:500">
 <video id="remoteVideo" autoplay playsinline style="width:100%;height:100%;object-fit:cover"></video>
 <video id="localVideo" autoplay playsinline muted
@@ -384,63 +390,63 @@ style="position:absolute;right:14px;top:70px;width:110px;height:160px;object-fit
 <div style="position:absolute;top:25px;width:100%;text-align:center">
 <h2 id="callName"></h2><p id="callStatus" style="color:#b0b3b8;margin-top:6px">Calling...</p></div>
 <div id="incomingBtns" style="position:absolute;bottom:45px;width:100%;display:none;justify-content:center;gap:45px">
-<button onclick="rejectCall()" style="width:68px;height:68px;border-radius:50%;border:none;background:#e41e3f;font-size:30px">📞</button>
-<button onclick="acceptCall()" style="width:68px;height:68px;border-radius:50%;border:none;background:#42b883;font-size:30px">📞</button></div>
-<div id="ongoingBtns" style="position:absolute;bottom:45px;width:100%;display:flex;justify-content:center;gap:25px">
-<button onclick="toggleMute()" style="width:60px;height:60px;border-radius:50%;border:none;background:#3a3b3c;font-size:25px">🎤</button>
-<button onclick="endCall()" style="width:68px;height:68px;border-radius:50%;border:none;background:#e41e3f;font-size:30px">📞</button>
-<button onclick="toggleCamera()" style="width:60px;height:60px;border-radius:50%;border:none;background:#3a3b3c;font-size:25px">🎥</button></div>
+<button onclick="rejectCall()" style="width:68px;height:68px;border-radius:50%;border:none;background:#e41e3f;color:#fff"><span data-icon="phone" style="display:inline-block;transform:rotate(135deg)"></span></button>
+<button onclick="acceptCall()" style="width:68px;height:68px;border-radius:50%;border:none;background:#42b883;color:#fff"><span data-icon="phone"></span></button></div>
+<div id="ongoingBtns" style="position:absolute;bottom:45px;width:100%;display:flex;justify-content:center;gap:25px;align-items:center">
+<button onclick="toggleMute()" style="width:60px;height:60px;border-radius:50%;border:none;background:#3a3b3c;color:#fff"><span data-icon="mic"></span></button>
+<button onclick="endCall()" style="width:68px;height:68px;border-radius:50%;border:none;background:#e41e3f;color:#fff"><span data-icon="phone" style="display:inline-block;transform:rotate(135deg)"></span></button>
+<button onclick="toggleCamera()" style="width:60px;height:60px;border-radius:50%;border:none;background:#3a3b3c;color:#fff"><span data-icon="live"></span></button></div>
 </div></div>
 
 <div id="menu" class="page">
 <div class="menuProfile" onclick="showPage('profile')">
 <div class="user"><div class="avatar" id="menuAvatar">C</div><b id="menuName" style="font-size:19px"></b></div>
-<span style="background:#3a3b3c;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center">⌄</span></div>
+<span style="background:#3a3b3c;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center"><span data-icon="chevron"></span></span></div>
 <div class="menuPageBtn" onclick="showPage('createPage')">
-<span style="background:#4e4f50;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px">+</span>
+<span style="background:#4e4f50;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center"><span data-icon="plusPlain"></span></span>
 Create ConnectBD Page</div>
 <h3 style="margin:20px 0 12px">Your shortcuts</h3>
 <div class="menuGrid">
-<div onclick="showPage('friends')">👥<br>Friends</div>
-<div onclick="openDashboard()">📊<br>Creator Dashboard</div>
-<div onclick="openMemories()">🕐<br>Memories</div>
-<div onclick="openSaved()">🔖<br>Saved</div>
-<div onclick="showPage('groups')">👥<br>Groups</div>
-<div onclick="showPage('reels')">🎬<br>Reels</div>
-<div onclick="showPage('marketplace')">🏪<br>Marketplace</div>
-<div onclick="openSearch()">🔍<br>Find friends</div></div>
+<div onclick="showPage('friends')"><span data-icon="users"></span><br>Friends</div>
+<div onclick="openDashboard()"><span data-icon="chart"></span><br>Creator Dashboard</div>
+<div onclick="openMemories()"><span data-icon="clock"></span><br>Memories</div>
+<div onclick="openSaved()"><span data-icon="bookmark"></span><br>Saved</div>
+<div onclick="showPage('groups')"><span data-icon="users"></span><br>Groups</div>
+<div onclick="showPage('reels')"><span data-icon="video"></span><br>Reels</div>
+<div onclick="showPage('marketplace')"><span data-icon="shop"></span><br>Marketplace</div>
+<div onclick="openSearch()"><span data-icon="search"></span><br>Find friends</div></div>
 <button class="seeMoreBtn" onclick="toggleSeeMore(this)">See more</button>
 <div id="seeMoreBox" style="display:none"><div class="menuGrid">
-<div onclick="showPage('noti')">🔔<br>Notifications</div>
-<div onclick="openMessenger()">💬<br>Messenger</div>
-<div onclick="showPage('profile')">👤<br>Profile</div>
-<div onclick="showPage('home')">🏠<br>Home</div></div></div>
+<div onclick="showPage('noti')"><span data-icon="bell"></span><br>Notifications</div>
+<div onclick="openMessenger()"><span data-icon="message"></span><br>Messenger</div>
+<div onclick="showPage('profile')"><span data-icon="user"></span><br>Profile</div>
+<div onclick="showPage('home')"><span data-icon="home"></span><br>Home</div></div></div>
 <div class="menuList">
-<p onclick="toggleMenuList('helpBox',this)">❓ &nbsp;Help and support <span>⌄</span></p>
+<p onclick="toggleMenuList('helpBox',this)"><span data-icon="help"></span> &nbsp;Help and support <span data-icon="chevron"></span></p>
 <div id="helpBox" style="display:none">
-<p style="padding-left:45px" onclick="openHelpCentre()">🛟 &nbsp;Help Centre</p>
-<p style="padding-left:45px" onclick="reportProblem()">⚠️ &nbsp;Report a problem</p></div>
-<p onclick="openSettings()">⚙️ &nbsp;Settings and privacy <span>›</span></p>
-<p onclick="toggleMenuList('subBox',this)">💲 &nbsp;Subscriptions <span>⌃</span></p>
+<p style="padding-left:45px" onclick="openHelpCentre()"><span data-icon="lifebuoy"></span> &nbsp;Help Centre</p>
+<p style="padding-left:45px" onclick="reportProblem()"><span data-icon="warning"></span> &nbsp;Report a problem</p></div>
+<p onclick="openSettings()"><span data-icon="settings"></span> &nbsp;Settings and privacy <span>›</span></p>
+<p onclick="toggleMenuList('subBox',this)"><span data-icon="dollar"></span> &nbsp;Subscriptions <span data-icon="chevronUp"></span></p>
 <div id="subBox">
-<p style="padding-left:45px" onclick="openSubscription('ConnectBD Plus')">💎 &nbsp;ConnectBD Plus</p>
-<p style="padding-left:45px" onclick="openSubscription('ConnectBD One')">① &nbsp;ConnectBD One</p></div>
-<p onclick="toggleMenuList('alsoBox',this)">▦ &nbsp;Also from ConnectBD <span>⌃</span></p>
+<p style="padding-left:45px" onclick="openSubscription('ConnectBD Plus')"><span data-icon="diamond"></span> &nbsp;ConnectBD Plus</p>
+<p style="padding-left:45px" onclick="openSubscription('ConnectBD One')"><span data-icon="one"></span> &nbsp;ConnectBD One</p></div>
+<p onclick="toggleMenuList('alsoBox',this)"><span data-icon="grid"></span> &nbsp;Also from ConnectBD <span data-icon="chevronUp"></span></p>
 <div id="alsoBox">
-<p style="padding-left:45px" onclick="openEdits()">🎬 &nbsp;Edits</p>
-<p style="padding-left:45px" onclick="openThreads()">🧵 &nbsp;Threads</p>
-<p style="padding-left:45px" onclick="openInstagram()">📷 &nbsp;Instagram</p>
-<p style="padding-left:45px" onclick="openMessenger()">💬 &nbsp;Messenger</p>
-<p style="padding-left:45px" onclick="window.open('https://wa.me/8801905721090','_blank')">🟢 &nbsp;WhatsApp</p></div>
+<p style="padding-left:45px" onclick="openEdits()"><span data-icon="video"></span> &nbsp;Edits</p>
+<p style="padding-left:45px" onclick="openThreads()"><span data-icon="threads"></span> &nbsp;Threads</p>
+<p style="padding-left:45px" onclick="openInstagram()"><span data-icon="camera"></span> &nbsp;Instagram</p>
+<p style="padding-left:45px" onclick="openMessenger()"><span data-icon="message"></span> &nbsp;Messenger</p>
+<p style="padding-left:45px" onclick="window.open('https://wa.me/8801905721090','_blank')"><span data-icon="whatsapp"></span> &nbsp;WhatsApp</p></div>
 </div>
-<button class="seeMoreBtn" onclick="enableNotifications()">🔔 নোটিফিকেশন চালু করো</button>
+<button class="seeMoreBtn" onclick="enableNotifications()"><span data-icon="bell"></span> নোটিফিকেশন চালু করো</button>
 <button class="seeMoreBtn" onclick="logout()">Log out</button><br><br>
 </div>
 
 <div id="dashboard" class="page">
 <div style="display:flex;align-items:center;justify-content:space-between">
 <span style="font-size:30px;cursor:pointer" onclick="showPage('menu')">‹</span>
-<h2>Creator Dashboard</h2><span style="font-size:24px;cursor:pointer" onclick="openSearch()">🔍</span></div>
+<h2>Creator Dashboard</h2><span style="cursor:pointer" onclick="openSearch()"><span data-icon="search"></span></span></div>
 <div id="dashboardBox"></div></div>
 
 <div id="monetize" class="page">
@@ -466,103 +472,103 @@ Create ConnectBD Page</div>
 
 <div id="help" class="page">
 <div id="supportAdminList" style="display:none">
-<h2 style="margin:10px 4px">🛟 Help Centre</h2>
+<h2 style="margin:10px 4px"><span data-icon="lifebuoy"></span> Help Centre</h2>
 <p style="color:#b0b3b8;margin:0 4px 14px">যারা সমস্যার কথা বলছে, তাদের লিস্ট। নামে চাপ দিয়ে উত্তর দাও।</p>
 <div id="supportUserList"></div></div>
 <div id="supportChat">
 <div style="display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #2d2e2f">
 <span id="supportBack" style="font-size:26px;cursor:pointer;display:none" onclick="backToSupportList()">←</span>
-<div class="avatar" style="background:#42b883">🛟</div>
+<div class="avatar" style="background:#42b883"><span data-icon="lifebuoy"></span></div>
 <div style="flex:1"><b id="supportTitle">ConnectBD Help Centre</b>
 <br><small style="color:#42b883">● সাধারণত তাড়াতাড়ি উত্তর দেওয়া হয়</small></div></div>
 <div id="supportContactBtns" style="display:flex;gap:8px;padding:12px 2px">
-<a href="tel:01905721090" style="flex:1;text-align:center;background:#1877F2;color:#fff;padding:13px;border-radius:11px;text-decoration:none;font-weight:bold">📞 কল করো</a>
-<a href="https://wa.me/8801905721090?text=আসসালামু%20আলাইকুম,%20ConnectBD%20তে%20আমার%20একটা%20সমস্যা%20হইছে" target="_blank" style="flex:1;text-align:center;background:#25D366;color:#000;padding:13px;border-radius:11px;text-decoration:none;font-weight:bold">🟢 WhatsApp</a>
+<a href="tel:01905721090" style="flex:1;text-align:center;background:#1877F2;color:#fff;padding:13px;border-radius:11px;text-decoration:none;font-weight:bold"><span data-icon="phone"></span> কল করো</a>
+<a href="https://wa.me/8801905721090?text=আসসালামু%20আলাইকুম,%20ConnectBD%20তে%20আমার%20একটা%20সমস্যা%20হইছে" target="_blank" style="flex:1;text-align:center;background:#25D366;color:#000;padding:13px;border-radius:11px;text-decoration:none;font-weight:bold"><span data-icon="whatsapp"></span> WhatsApp</a>
 </div>
-<p style="color:#b0b3b8;font-size:14px;padding:0 2px 4px">অথবা নিচে সরাসরি মেসেজ লিখে পাঠাও 👇</p>
+<p style="color:#b0b3b8;font-size:14px;padding:0 2px 4px">অথবা নিচে সরাসরি মেসেজ লিখে পাঠাও</p>
 <div id="supportBox" style="height:calc(100vh - 350px);overflow-y:auto;padding:14px 4px"></div>
 <div style="display:flex;align-items:center;gap:8px;padding:8px 2px">
-<span style="font-size:26px;cursor:pointer" onclick="supportMedia.click()">🖼️</span>
+<span style="cursor:pointer" onclick="supportMedia.click()"><span data-icon="image"></span></span>
 <input type="file" id="supportMedia" accept="image/*,video/*" style="display:none" onchange="sendSupportMedia(this)">
 <input id="supportInput" placeholder="তোমার সমস্যাটা লেখো..."
 onkeydown="if(event.key==='Enter')sendSupportMsg()"
 style="flex:1;padding:13px 16px;background:#242526;border:none;border-radius:30px;color:#fff;outline:none">
-<span style="font-size:28px;color:#1877F2;cursor:pointer" onclick="sendSupportMsg()">➤</span></div>
+<span style="color:#1877F2;cursor:pointer" onclick="sendSupportMsg()"><span data-icon="send"></span></span></div>
 </div></div>
 
 <div id="settings" class="page">
 <div style="display:flex;align-items:center;gap:14px;padding:8px 2px">
 <span style="font-size:28px;cursor:pointer" onclick="showPage('menu')">‹</span>
 <h2 style="flex:1;text-align:center">Settings & privacy</h2>
-<span style="font-size:24px;cursor:pointer" onclick="document.getElementById('setSearchInput').focus()">🔍</span></div>
+<span style="cursor:pointer" onclick="document.getElementById('setSearchInput').focus()"><span data-icon="search"></span></span></div>
 <input id="setSearchInput" class="setSearch" placeholder="Search settings" oninput="filterSettings()">
 
 <div class="setCard" onclick="openAccount()" style="cursor:pointer">
 <p style="font-size:20px">∞ ConnectBD</p>
 <h3 style="margin:8px 0">ConnectBD Account</h3>
 <p style="color:#b0b3b8;line-height:1.5">Manage your account settings and cross-profile experiences across ConnectBD technologies.</p>
-<div class="setItem"><span>🪪</span>Personal details</div>
-<div class="setItem"><span>🛡️</span>Password and security</div>
-<div class="setItem"><span>📣</span>Ad preferences</div>
-<div class="setItem"><span>✔️</span>Verification</div>
+<div class="setItem"><span data-icon="idcard"></span>Personal details</div>
+<div class="setItem"><span data-icon="shield"></span>Password and security</div>
+<div class="setItem"><span data-icon="megaphone"></span>Ad preferences</div>
+<div class="setItem"><span data-icon="check"></span>Verification</div>
 <p style="color:#4599ff;margin-top:10px">See more in ConnectBD Account settings</p>
 </div>
 
 <h3 class="setHead">Subscriptions</h3>
-<div class="setItem" onclick="openSubscription('ConnectBD One')"><span>①</span>ConnectBD One</div>
-<div class="setItem" onclick="openSubscription('ConnectBD Plus')"><span>💎</span>ConnectBD Plus</div>
+<div class="setItem" onclick="openSubscription('ConnectBD One')"><span data-icon="one"></span>ConnectBD One</div>
+<div class="setItem" onclick="openSubscription('ConnectBD Plus')"><span data-icon="diamond"></span>ConnectBD Plus</div>
 
 <h3 class="setHead">Tools and resources</h3>
 <p class="setSub">Our tools help you control and manage your privacy.</p>
-<div class="setItem" onclick="settingAction('privacyCheckup')"><span>🔒</span>Privacy Checkup</div>
-<div class="setItem" onclick="settingAction('family')"><span>👨‍👩‍👧</span>Family Center</div>
-<div class="setItem" onclick="settingAction('audience')"><span>⚙️</span>Default audience settings</div>
+<div class="setItem" onclick="settingAction('privacyCheckup')"><span data-icon="lock"></span>Privacy Checkup</div>
+<div class="setItem" onclick="settingAction('family')"><span data-icon="users"></span>Family Center</div>
+<div class="setItem" onclick="settingAction('audience')"><span data-icon="settings"></span>Default audience settings</div>
 
 <h3 class="setHead">Preferences</h3>
 <p class="setSub">Customize your experience on ConnectBD.</p>
-<div class="setItem" onclick="settingAction('contentPref')"><span>🎛️</span>Content preferences</div>
-<div class="setItem" onclick="settingAction('reactionPref')"><span>👍</span>Reaction preferences</div>
-<div class="setItem" onclick="enableNotifications()"><span>🔔</span>Notifications</div>
-<div class="setItem" onclick="settingAction('accessibility')"><span>♿</span>Accessibility</div>
-<div class="setItem" onclick="settingAction('tabbar')"><span>📌</span>Tab bar</div>
-<div class="setItem" onclick="settingAction('language')"><span>🌐</span>Language and region</div>
-<div class="setItem" onclick="settingAction('media')"><span>▶️</span>Media</div>
-<div class="setItem" onclick="settingAction('time')"><span>🕐</span>Time management</div>
-<div class="setItem" onclick="settingAction('browser')"><span>🌍</span>Browser</div>
-<div class="setItem" onclick="settingAction('darkmode')"><span>🌙</span><div>Dark mode<small id="darkLabel"></small></div></div>
-<div class="setItem" onclick="openDashboard()"><span>📊</span>Dashboards</div>
-<div class="setItem" onclick="settingAction('cameraRoll')"><span>📷</span>Camera roll sharing suggestions</div>
-<div class="setItem" onclick="openMonetize()"><span>📣</span>Ads in content you create</div>
+<div class="setItem" onclick="settingAction('contentPref')"><span data-icon="sliders"></span>Content preferences</div>
+<div class="setItem" onclick="settingAction('reactionPref')"><span data-icon="thumbsup"></span>Reaction preferences</div>
+<div class="setItem" onclick="enableNotifications()"><span data-icon="bell"></span>Notifications</div>
+<div class="setItem" onclick="settingAction('accessibility')"><span data-icon="access"></span>Accessibility</div>
+<div class="setItem" onclick="settingAction('tabbar')"><span data-icon="pin"></span>Tab bar</div>
+<div class="setItem" onclick="settingAction('language')"><span data-icon="globe"></span>Language and region</div>
+<div class="setItem" onclick="settingAction('media')"><span data-icon="play"></span>Media</div>
+<div class="setItem" onclick="settingAction('time')"><span data-icon="clock"></span>Time management</div>
+<div class="setItem" onclick="settingAction('browser')"><span data-icon="globe"></span>Browser</div>
+<div class="setItem" onclick="settingAction('darkmode')"><span data-icon="moon"></span><div>Dark mode<small id="darkLabel"></small></div></div>
+<div class="setItem" onclick="openDashboard()"><span data-icon="chart"></span>Dashboards</div>
+<div class="setItem" onclick="settingAction('cameraRoll')"><span data-icon="camera"></span>Camera roll sharing suggestions</div>
+<div class="setItem" onclick="openMonetize()"><span data-icon="megaphone"></span>Ads in content you create</div>
 
 <h3 class="setHead">Audience and visibility</h3>
 <p class="setSub">Control who can see what you share on ConnectBD.</p>
-<div class="setItem" onclick="settingAction('profileLock')"><span>🛡️</span><div>Profile locking<small id="lockLabel"></small></div></div>
-<div class="setItem" onclick="showPage('profile')"><span>👤</span>Profile details</div>
-<div class="setItem" onclick="openDashboard()"><span>⭐</span>Professional mode</div>
-<div class="setItem" onclick="settingAction('findMe')"><span>👥</span>How people find and contact you</div>
-<div class="setItem" onclick="showPage('profile')"><span>📝</span>Posts</div>
-<div class="setItem" onclick="showPage('home')"><span>⊕</span>Stories</div>
-<div class="setItem" onclick="showPage('createPage')"><span>🚩</span>Pages</div>
-<div class="setItem" onclick="showPage('reels')"><span>🎬</span>Reels</div>
-<div class="setItem" onclick="settingAction('followers')"><span>👤+</span>Followers and public content</div>
-<div class="setItem" onclick="settingAction('tagging')"><span>🏷️</span>Profile and tagging</div>
-<div class="setItem" onclick="settingAction('blocking')"><span>🚫</span>Blocking</div>
-<div class="setItem" onclick="settingAction('activeStatus')"><span>🟢</span><div>Active status<small id="activeLabel"></small></div></div>
+<div class="setItem" onclick="settingAction('profileLock')"><span data-icon="shield"></span><div>Profile locking<small id="lockLabel"></small></div></div>
+<div class="setItem" onclick="showPage('profile')"><span data-icon="user"></span>Profile details</div>
+<div class="setItem" onclick="openDashboard()"><span data-icon="star"></span>Professional mode</div>
+<div class="setItem" onclick="settingAction('findMe')"><span data-icon="users"></span>How people find and contact you</div>
+<div class="setItem" onclick="showPage('profile')"><span data-icon="note"></span>Posts</div>
+<div class="setItem" onclick="showPage('home')"><span data-icon="plus"></span>Stories</div>
+<div class="setItem" onclick="showPage('createPage')"><span data-icon="flag"></span>Pages</div>
+<div class="setItem" onclick="showPage('reels')"><span data-icon="video"></span>Reels</div>
+<div class="setItem" onclick="settingAction('followers')"><span data-icon="userPlus"></span>Followers and public content</div>
+<div class="setItem" onclick="settingAction('tagging')"><span data-icon="tag"></span>Profile and tagging</div>
+<div class="setItem" onclick="settingAction('blocking')"><span data-icon="ban"></span>Blocking</div>
+<div class="setItem" onclick="settingAction('activeStatus')"><span data-icon="dot"></span><div>Active status<small id="activeLabel"></small></div></div>
 
 <h3 class="setHead">Your activity</h3>
 <p class="setSub">Review your activity and content you're tagged in.</p>
-<div class="setItem" onclick="openMemories()"><span>📋</span>Activity log</div>
-<div class="setItem" onclick="settingAction('device')"><span>📱</span>Device permissions</div>
-<div class="setItem" onclick="settingAction('apps')"><span>📦</span>Apps and websites</div>
-<div class="setItem" onclick="openMonetize()"><span>💼</span>Business integrations</div>
-<div class="setItem" onclick="settingAction('myInfo')"><span>❓</span>Learn how to manage your information</div>
-<div class="setItem" onclick="window.open('https://wa.me/8801905721090','_blank')"><span>🟢</span>WhatsApp</div>
+<div class="setItem" onclick="openMemories()"><span data-icon="list"></span>Activity log</div>
+<div class="setItem" onclick="settingAction('device')"><span data-icon="device"></span>Device permissions</div>
+<div class="setItem" onclick="settingAction('apps')"><span data-icon="box"></span>Apps and websites</div>
+<div class="setItem" onclick="openMonetize()"><span data-icon="briefcase"></span>Business integrations</div>
+<div class="setItem" onclick="settingAction('myInfo')"><span data-icon="help"></span>Learn how to manage your information</div>
+<div class="setItem" onclick="window.open('https://wa.me/8801905721090','_blank')"><span data-icon="whatsapp"></span>WhatsApp</div>
 
 <h3 class="setHead">Community Standards and legal policies</h3>
-<div class="setItem" onclick="settingAction('terms')"><span>📄</span>Terms of Service</div>
-<div class="setItem" onclick="settingAction('privacyPolicy')"><span>🔒</span>Privacy Policy</div>
-<div class="setItem" onclick="settingAction('cookies')"><span>🍪</span>Cookies policy</div>
-<div class="setItem" onclick="settingAction('standards')"><span>🤝</span>Community Standards</div>
+<div class="setItem" onclick="settingAction('terms')"><span data-icon="doc"></span>Terms of Service</div>
+<div class="setItem" onclick="settingAction('privacyPolicy')"><span data-icon="lock"></span>Privacy Policy</div>
+<div class="setItem" onclick="settingAction('cookies')"><span data-icon="cookie"></span>Cookies policy</div>
+<div class="setItem" onclick="settingAction('standards')"><span data-icon="handshake"></span>Community Standards</div>
 <div class="setItem" onclick="settingAction('about')"><span>∞</span>About</div>
 <button class="seeMoreBtn" onclick="logout()">Log out</button><br><br>
 </div>
@@ -581,25 +587,25 @@ style="flex:1;padding:13px 16px;background:#242526;border:none;border-radius:30p
 </div>
 
 <div class="accCard">
-<div class="accItem" onclick="accountAction('security')"><span>🛡️</span>
+<div class="accItem" onclick="accountAction('security')"><span data-icon="shield"></span>
 <div>Login and security<br><span class="recBadge" id="securityBadge">2 recommended actions</span></div><i>›</i></div>
-<div class="accItem" onclick="accountAction('cross')"><span>👥</span>Cross-profile experiences<i>›</i></div>
-<div class="accItem" onclick="accountAction('info')"><span>🪪</span>Your information and permissions<i>›</i></div>
-<div class="accItem" onclick="accountAction('ads')"><span>📣</span>Ad preferences<i>›</i></div>
-<div class="accItem" onclick="accountAction('pay')"><span>💳</span>ConnectBD Pay<i>›</i></div>
-<div class="accItem" onclick="openSubscription('ConnectBD Plus')"><span>💲</span>Subscriptions<i>›</i></div>
-<div class="accItem" onclick="openInstagram()"><span>🖼️</span>Your media gallery<i>›</i></div>
+<div class="accItem" onclick="accountAction('cross')"><span data-icon="users"></span>Cross-profile experiences<i>›</i></div>
+<div class="accItem" onclick="accountAction('info')"><span data-icon="idcard"></span>Your information and permissions<i>›</i></div>
+<div class="accItem" onclick="accountAction('ads')"><span data-icon="megaphone"></span>Ad preferences<i>›</i></div>
+<div class="accItem" onclick="accountAction('pay')"><span data-icon="card"></span>ConnectBD Pay<i>›</i></div>
+<div class="accItem" onclick="openSubscription('ConnectBD Plus')"><span data-icon="dollar"></span>Subscriptions<i>›</i></div>
+<div class="accItem" onclick="openInstagram()"><span data-icon="image"></span>Your media gallery<i>›</i></div>
 </div>
 
 <div class="accCard">
-<div class="accItem" onclick="accountAction('manage')"><span>⚙️</span>Manage account<i>›</i></div>
+<div class="accItem" onclick="accountAction('manage')"><span data-icon="settings"></span>Manage account<i>›</i></div>
 </div>
 <br>
 </div>
 
 <div id="subscription" class="page"><div id="subscriptionBox"></div></div>
-<div id="threads" class="page"><h2 style="margin:10px 4px">🧵 Threads</h2><div id="threadsBox"></div></div>
-<div id="instagram" class="page"><h2 style="margin:10px 4px">📷 Instagram</h2><div id="instagramBox"></div></div>
+<div id="threads" class="page"><h2 style="margin:10px 4px"><span data-icon="threads"></span> Threads</h2><div id="threadsBox"></div></div>
+<div id="instagram" class="page"><h2 style="margin:10px 4px"><span data-icon="camera"></span> Instagram</h2><div id="instagramBox"></div></div>
 
 </div>
 
@@ -607,21 +613,21 @@ style="flex:1;padding:13px 16px;background:#242526;border:none;border-radius:30p
 <div class="sheetBox">
 <div class="sheetCard">
 <div class="sheetHandle"></div>
-<div class="sheetItem" onclick="sheetAction('pin')"><span class="ic">📌</span><div><b id="pinLabel">Pin post</b></div></div>
-<div class="sheetItem" onclick="sheetAction('save')"><span class="ic">🔖</span><div><b>Save post</b><p>Add this to your saved items.</p></div></div>
-<div class="sheetItem" onclick="sheetAction('edit')"><span class="ic">✏️</span><div><b>Edit post</b></div></div>
-<div class="sheetItem" onclick="sheetAction('product')"><span class="ic">🔗</span><div><b>Manage product link</b><p>Add, update or remove an affiliate product link.</p></div></div>
-<div class="sheetItem" onclick="sheetAction('commentWho')"><span class="ic">💬</span><div><b>Who can comment on your post?</b><p id="commentWhoLabel"></p></div></div>
-<div class="sheetItem" onclick="sheetAction('privacy')"><span class="ic">🌎</span><div><b>Edit Privacy</b><p id="privacyLabel"></p></div></div>
-<div class="sheetItem" onclick="sheetAction('archive')"><span class="ic">🗄️</span><div><b id="archiveLabel">Move to archive</b></div></div>
-<div class="sheetItem" onclick="sheetAction('trash')"><span class="ic">🗑️</span><div><b>Move to trash</b><p>Items in your trash are deleted after 30 days.</p></div></div>
-<div class="sheetItem" onclick="sheetAction('ai')"><span class="ic">🤖</span><div><b>AI content</b><p id="aiLabel"></p></div></div>
-<div class="sheetItem" onclick="sheetAction('notiOff')"><span class="ic">🔕</span><div><b id="notiLabel">Turn off notifications for this post</b></div></div>
-<div class="sheetItem" onclick="sheetAction('copy')"><span class="ic">📋</span><div><b>Copy link</b></div></div>
+<div class="sheetItem" onclick="sheetAction('pin')"><span data-icon="pin"></span><div><b id="pinLabel">Pin post</b></div></div>
+<div class="sheetItem" onclick="sheetAction('save')"><span data-icon="bookmark"></span><div><b>Save post</b><p>Add this to your saved items.</p></div></div>
+<div class="sheetItem" onclick="sheetAction('edit')"><span data-icon="edit"></span><div><b>Edit post</b></div></div>
+<div class="sheetItem" onclick="sheetAction('product')"><span data-icon="link"></span><div><b>Manage product link</b><p>Add, update or remove an affiliate product link.</p></div></div>
+<div class="sheetItem" onclick="sheetAction('commentWho')"><span data-icon="message"></span><div><b>Who can comment on your post?</b><p id="commentWhoLabel"></p></div></div>
+<div class="sheetItem" onclick="sheetAction('privacy')"><span data-icon="globe"></span><div><b>Edit Privacy</b><p id="privacyLabel"></p></div></div>
+<div class="sheetItem" onclick="sheetAction('archive')"><span data-icon="archive"></span><div><b id="archiveLabel">Move to archive</b></div></div>
+<div class="sheetItem" onclick="sheetAction('trash')"><span data-icon="trash"></span><div><b>Move to trash</b><p>Items in your trash are deleted after 30 days.</p></div></div>
+<div class="sheetItem" onclick="sheetAction('ai')"><span data-icon="robot"></span><div><b>AI content</b><p id="aiLabel"></p></div></div>
+<div class="sheetItem" onclick="sheetAction('notiOff')"><span data-icon="bellOff"></span><div><b id="notiLabel">Turn off notifications for this post</b></div></div>
+<div class="sheetItem" onclick="sheetAction('copy')"><span data-icon="copy"></span><div><b>Copy link</b></div></div>
 </div>
 <div class="sheetCard">
-<div class="sheetItem" onclick="sheetAction('partner')"><span class="ic">🤝</span><div><b>Share partnership ad code</b></div></div>
-<div class="sheetItem" onclick="sheetAction('ad')"><span class="ic">📣</span><div><b>Create ad</b><p id="adLabel"></p></div></div>
+<div class="sheetItem" onclick="sheetAction('partner')"><span data-icon="handshake"></span><div><b>Share partnership ad code</b></div></div>
+<div class="sheetItem" onclick="sheetAction('ad')"><span data-icon="megaphone"></span><div><b>Create ad</b><p id="adLabel"></p></div></div>
 </div>
 </div></div>
 
@@ -632,25 +638,79 @@ style="flex:1;padding:13px 16px;background:#242526;border:none;border-radius:30p
 <div class="avatar" id="notiMenuAvatar" style="width:72px;height:72px;font-size:30px;margin:0 auto">C</div>
 <p id="notiMenuText" style="margin:14px 10px 8px;font-size:17px;line-height:1.5"></p></div>
 <div class="notiMenuItem" onclick="notiMenuAction('more')">
-<span class="notiMenuIcon">⬆️</span><div><b>Show more</b><p>More of your notifications will be like this.</p></div></div>
+<span class="notiMenuIcon"><span data-icon="arrowUp"></span></span><div><b>Show more</b><p>More of your notifications will be like this.</p></div></div>
 <div class="notiMenuItem" onclick="notiMenuAction('less')">
-<span class="notiMenuIcon">⬇️</span><div><b>Show less</b><p>Fewer of your notifications will be like this.</p></div></div>
+<span class="notiMenuIcon"><span data-icon="arrowDown"></span></span><div><b>Show less</b><p>Fewer of your notifications will be like this.</p></div></div>
 <div class="notiMenuItem" onclick="notiMenuAction('delete')">
 <span class="notiMenuIcon">✕</span><div><b>Delete this notification</b></div></div>
 <div class="notiMenuItem" onclick="notiMenuAction('reportUser')">
-<span class="notiMenuIcon">❗</span><div><b id="notiReportLabel">Report</b></div></div>
+<span class="notiMenuIcon"><span data-icon="alert"></span></span><div><b id="notiReportLabel">Report</b></div></div>
 <div class="notiMenuItem" onclick="notiMenuAction('reportIssue')">
-<span class="notiMenuIcon">❗</span><div><b>Report issue to Notifications Team</b></div></div>
+<span class="notiMenuIcon"><span data-icon="alert"></span></span><div><b>Report issue to Notifications Team</b></div></div>
 </div></div>
 
 <div class="fbBottom">
-<span onclick="showPage('home')">🏠</span>
-<span onclick="showPage('reels')">🎬</span>
-<span onclick="showPage('friends')">👥</span>
+<span onclick="showPage('home')"><span data-icon="home"></span></span>
+<span onclick="showPage('reels')"><span data-icon="video"></span></span>
+<span onclick="showPage('friends')"><span data-icon="users"></span></span>
 <span onclick="showPage('profile')"><span class="bottomAvatar" id="bottomAvatar">C</span></span>
-<span onclick="openNotifications()">🔔<sup class="badge" id="notiBadge" style="display:none">0</sup></span>
-<span onclick="showPage('menu')" style="font-size:28px">☰</span>
+<span onclick="openNotifications()" style="position:relative"><span data-icon="bell"></span><sup class="badge" id="notiBadge" style="display:none">0</sup></span>
+<span onclick="showPage('menu')"><span data-icon="menu"></span></span>
 </div></div>
+
+<script>
+// Settings/Help এর নতুন আইকন
+window.addEventListener('load',()=>{
+ const NEW={
+ phone:'<svg viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.5a12 12 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2Z"/></svg>',
+ image:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m4 18 5-5 3 3 3-3 5 5"/></svg>',
+ send:'<svg viewBox="0 0 24 24"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5Z"/></svg>',
+ idcard:'<svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="8" cy="11" r="2.2"/><path d="M5 17c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4M14.5 9.5H19M14.5 13H19"/></svg>',
+ shield:'<svg viewBox="0 0 24 24"><path d="M12 3 5 5.5v5c0 4.8 3 8.4 7 10 4-1.6 7-5.2 7-10v-5Z"/><path d="m9 11.5 2.2 2.2L15.5 9.5"/></svg>',
+ megaphone:'<svg viewBox="0 0 24 24"><path d="M3 11v3l4 .5V10.5Z"/><path d="M7 10.5 19 5v14l-12-4.5M9.5 15l1 5h3l-1-4.6"/></svg>',
+ check:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>',
+ lock:'<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/></svg>',
+ sliders:'<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>',
+ thumbsup:'<svg viewBox="0 0 24 24"><path d="M7 21H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3ZM7 11l4.5-7c1.8 0 3 1.2 3 3l-.7 3H20a2 2 0 0 1 2 2.4l-1.2 6A2 2 0 0 1 18.8 20H7"/></svg>',
+ access:'<svg viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8"/><path d="M13 8v5h5l2 6M13 11H9.5a5.5 5.5 0 1 0 5 7.5"/></svg>',
+ pin:'<svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3.5 3.5H6.5L10 10Z"/><path d="M12 13.5V21"/></svg>',
+ globe:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+ play:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 6 3.5-6 3.5Z"/></svg>',
+ moon:'<svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>',
+ star:'<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7l-5.4 2.9 1.1-6L3.2 9.4l6.1-.8Z"/></svg>',
+ note:'<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6Z"/><path d="M15 3v4h4M9 12h6M9 16h6"/></svg>',
+ flag:'<svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg>',
+ userPlus:'<svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.8"/><path d="M3.5 20c.8-3.4 3.4-5.2 6.5-5.2 1.8 0 3.4.6 4.6 1.8M18 15v6M15 18h6"/></svg>',
+ tag:'<svg viewBox="0 0 24 24"><path d="M3.5 12.5v-9h9L21 12l-8.5 8.5Z"/><path d="M8 8h.01"/></svg>',
+ ban:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.8 5.8 12.4 12.4"/></svg>',
+ dot:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/></svg>',
+ list:'<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>',
+ device:'<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>',
+ box:'<svg viewBox="0 0 24 24"><path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16Z"/><path d="M3.5 8 12 12.5 20.5 8M12 12.5v8"/></svg>',
+ briefcase:'<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2M3 13h18"/></svg>',
+ doc:'<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>',
+ cookie:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 10h.01M13 8h.01M15.5 13h.01M10 15.5h.01"/></svg>',
+ handshake:'<svg viewBox="0 0 24 24"><path d="m8 12 3.5 3.5a2 2 0 0 0 3 0L18 12M3 9l4-3 5 4 5-4 4 3-3 6-2.5-2.5M6 15l-3-6"/></svg>',
+ card:'<svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/></svg>',
+ edit:'<svg viewBox="0 0 24 24"><path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4Z"/></svg>',
+ link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1.5 1.5M14 10a4 4 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1.5-1.5"/></svg>',
+ archive:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg>',
+ trash:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',
+ robot:'<svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="2"/><path d="M12 8V4M9 4h6M9 13h.01M15 13h.01M9.5 16.5h5"/></svg>',
+ bellOff:'<svg viewBox="0 0 24 24"><path d="M18 16H6c1.2-1.5 2-3 2-6a4 4 0 0 1 8 0c0 3 .8 4.5 2 6Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0M4 4l16 16"/></svg>',
+ copy:'<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" transform="translate(2 2)"/></svg>',
+ arrowUp:'<svg viewBox="0 0 24 24"><path d="M12 20V5M5 12l7-7 7 7"/></svg>',
+ arrowDown:'<svg viewBox="0 0 24 24"><path d="M12 4v15M5 12l7 7 7-7"/></svg>',
+ alert:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></svg>'
+ };
+ document.querySelectorAll('[data-icon]').forEach(el=>{
+  if(!el.innerHTML&&NEW[el.dataset.icon]){
+   el.classList.add('ic');
+   el.innerHTML=NEW[el.dataset.icon];
+  }
+ });
+});
+</script>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -1006,6 +1066,10 @@ function updateCounts(){
  updateNotiBadge();
 }
 function showPage(id){
+ if(id==='watch'||id==='reels'||id==='videos'||id==='video'){
+  openReels();
+  return;
+ }
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
  document.getElementById(id).classList.add('active');
  if(id!=='userProfile')localStorage.setItem('cbd_lastPage',id);
@@ -1040,40 +1104,182 @@ function postHTML(p){
  let author=allUsersData[userKey(p.mobile)]||{name:p.name};
  let myReact=p.likes&&p.likes[userKey(user.mobile)];
  let liked=!!myReact;
- let reactIcons=[...new Set(Object.values(p.likes||{}).map(v=>v===true?'👍':v))].join('');
  let likeCount=p.likes?Object.keys(p.likes).length:0;
  let comments=p.comments?Object.entries(p.comments):[];
  let isMine=p.mobile===user.mobile;
+ let ic=(n,s=18)=>`<span data-icon="${n}" style="display:inline-flex;width:${s}px;height:${s}px;vertical-align:-3px"></span>`;
  return `<div class="card post">
   <div class="user"><div class="avatar" style="cursor:pointer" onclick="openUserProfile('${esc(p.mobile)}')">${avatarHTML(author)}</div>
- <div style="flex:1;cursor:pointer" onclick="openUserProfile('${esc(p.mobile)}')"><b>${esc(p.name)}</b><br><small style="color:#b0b3b8">${new Date(p.time).toLocaleString()} • 🌎${p.edited?' • Edited':''}</small></div>
+ <div style="flex:1;cursor:pointer" onclick="openUserProfile('${esc(p.mobile)}')"><b>${esc(p.name)}</b><br><small style="color:#b0b3b8">${new Date(p.time).toLocaleString()} • ${ic('globe',14)}${p.edited?' • Edited':''}</small></div>
  ${isMine?`<span style="font-size:24px;cursor:pointer;padding:4px 8px" onclick="postMenu('${p.id}')">•••</span>`:''}
  </div>
- ${p.sharedFrom?`<p style="color:#b0b3b8;margin-top:8px">↗️ ${esc(p.sharedFrom)} এর পোস্ট শেয়ার করেছে</p>`:''}
+ ${p.sharedFrom?`<p style="color:#b0b3b8;margin-top:8px">${ic('share')} ${esc(p.sharedFrom)} এর পোস্ট শেয়ার করেছে</p>`:''}
  ${p.text?`<p style="margin-top:10px">${esc(p.text)}</p>`:''}
- ${p.pinned?`<p style="color:#4599ff;margin-top:8px">📌 Pinned post</p>`:''}
- ${p.isAd?`<p style="color:#f5c542;margin-top:8px">📣 Sponsored</p>`:''}
- ${p.aiContent?`<p style="color:#b0b3b8;margin-top:8px">🤖 AI content</p>`:''}
- ${p.productLink?`<p style="margin-top:8px">🔗 <a href="${esc(p.productLink)}" target="_blank" style="color:#4599ff">${esc(p.productLink)}</a></p>`:''}
- ${p.media&&p.type==='image'?`<img src="${p.media}" loading="lazy" decoding="async">`:''}
+ ${p.pinned?`<p style="color:#4599ff;margin-top:8px">${ic('pin')} Pinned post</p>`:''}
+ ${p.isAd?`<p style="color:#f5c542;margin-top:8px">${ic('megaphone')} Sponsored</p>`:''}
+ ${p.aiContent?`<p style="color:#b0b3b8;margin-top:8px">${ic('robot')} AI content</p>`:''}
+ ${p.productLink?`<p style="margin-top:8px">${ic('link')} <a href="${esc(p.productLink)}" target="_blank" style="color:#4599ff">${esc(p.productLink)}</a></p>`:''}
+ ${p.media&&p.type==='image'?`<img src="${p.media}" loading="lazy" decoding="async" style="cursor:pointer" onclick="openPhotoViewer('${p.id}')">`:''}
  ${p.media&&p.type==='video'?`<video src="${p.media}" controls playsinline preload="metadata" onplay="addView('${p.id}')"></video>`:''}
- <div style="margin-top:8px;color:#b0b3b8">${reactIcons||'👍'} ${likeCount} &nbsp; 💬 ${comments.length} ${p.type==='video'?'&nbsp; 👁️ '+(p.views||0)+' views':''}</div>
- <div class="actions"><span class="${liked?'liked':''}" onclick="likePost('${p.id}')" oncontextmenu="showReactions('${p.id}');return false" ontouchstart="reactTimer=setTimeout(()=>showReactions('${p.id}'),500)" ontouchend="clearTimeout(reactTimer)">${liked?(myReact===true?'👍':myReact):'👍'} লাইক</span>
- <span onclick="commentPost('${p.id}')">💬 কমেন্ট</span>
- <span onclick="sharePost('${p.id}')">↗️ শেয়ার</span>
- <span onclick="savePost('${p.id}')">🔖 Save</span>
- ${!isMine?`<span onclick="reportPost('${p.id}')">⚠️ Report</span>`:''}</div>
+ <div style="margin-top:8px;color:#b0b3b8;display:flex;align-items:center;gap:6px">${ic('like')} ${likeCount} &nbsp; ${ic('comment')} ${comments.length} ${p.type==='video'?'&nbsp; '+ic('eye')+' '+(p.views||0)+' views':''}</div>
+ <div class="actions"><span class="${liked?'liked':''}" onclick="likePost('${p.id}')" oncontextmenu="showReactions('${p.id}');return false" ontouchstart="reactTimer=setTimeout(()=>showReactions('${p.id}'),500)" ontouchend="clearTimeout(reactTimer)">${ic('like',20)} লাইক</span>
+ <span onclick="commentPost('${p.id}')">${ic('comment',20)} কমেন্ট</span>
+ <span onclick="sharePost('${p.id}')">${ic('share',20)} শেয়ার</span>
+ <span onclick="savePost('${p.id}')">${ic('save',20)} Save</span>
+ ${!isMine?`<span onclick="reportPost('${p.id}')">${ic('warning',20)} Report</span>`:''}</div>
  ${comments.map(([cid,c])=>`
  <div style="background:#3a3b3c;padding:8px 12px;border-radius:12px;margin-top:6px">
   <b>${esc(c.name)}:</b> ${esc(c.text)}${c.edited?' <small style="color:#b0b3b8">(Edited)</small>':''}
   ${c.mobile===user.mobile?`<div style="margin-top:6px">
-   <span style="color:#4599ff;cursor:pointer;font-size:14px" onclick="editComment('${p.id}','${cid}')">✏️ Edit</span>
+   <span style="color:#4599ff;cursor:pointer;font-size:14px" onclick="editComment('${p.id}','${cid}')">${ic('edit',15)} Edit</span>
    &nbsp;&nbsp;
-   <span style="color:#e41e3f;cursor:pointer;font-size:14px" onclick="deleteComment('${p.id}','${cid}')">🗑️ Delete</span>
+   <span style="color:#e41e3f;cursor:pointer;font-size:14px" onclick="deleteComment('${p.id}','${cid}')">${ic('trash',15)} Delete</span>
   </div>`:''}
  </div>`).join('')}
  </div>`;
 }
+
+/* ===== Photo Viewer ===== */
+let currentPhotoPost=null;
+function ensurePhotoViewer(){
+ if(document.getElementById('photoViewer'))return;
+ let st=document.createElement('style');
+ st.innerHTML=`
+#photoViewer{position:fixed;inset:0;background:#000;z-index:650;display:none;flex-direction:column}
+#pvTop{padding:16px;display:flex;align-items:center;color:#fff}
+#pvTop .ic{width:28px;height:28px}
+#pvImgBox{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#pvImgBox img{width:100%;max-height:100%;object-fit:contain}
+#pvBottom{padding:14px 16px 20px;color:#fff;background:#000}
+#pvUser{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#pvUser .avatar{width:40px;height:40px;font-size:17px}
+#pvActions{display:flex;gap:34px;margin-top:14px;align-items:center}
+#pvActions div{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:16px}
+#pvActions .ic{width:28px;height:28px}
+#pvMenu{position:absolute;left:0;right:0;bottom:0;background:#242526;border-radius:18px 18px 0 0;padding:10px 0 24px;display:none;z-index:3}
+#pvMenu div{padding:16px 22px;color:#fff;font-size:18px;display:flex;align-items:center;gap:16px;cursor:pointer}
+#pvMenu .ic{width:26px;height:26px}
+#pvShade{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;z-index:2}`;
+ document.head.appendChild(st);
+ let d=document.createElement('div');
+ d.id='photoViewer';
+ d.innerHTML=`
+ <div id="pvTop">
+  <span style="cursor:pointer" onclick="closePhotoViewer()"><span data-icon="close"></span></span>
+  <span style="flex:1"></span>
+  <span style="cursor:pointer;font-size:28px;line-height:1;padding:0 6px" onclick="togglePvMenu()">⋮</span>
+ </div>
+ <div id="pvImgBox"><img id="pvImg"></div>
+ <div id="pvBottom">
+  <div id="pvUser"></div>
+  <p id="pvText" style="font-size:17px;line-height:1.45"></p>
+  <div id="pvActions"></div>
+ </div>
+ <div id="pvShade" onclick="togglePvMenu()"></div>
+ <div id="pvMenu">
+  <div onclick="savePhotoToPhone()"><span data-icon="download"></span> Save to phone</div>
+  <div onclick="sharePhotoExternal()"><span data-icon="share"></span> Share external</div>
+  <div onclick="reportPhoto()"><span data-icon="report"></span> Report photo</div>
+ </div>`;
+ document.body.appendChild(d);
+}
+function openPhotoViewer(id){
+ ensurePhotoViewer();
+ let p=allPosts.find(x=>x.id===id);
+ if(!p)return;
+ currentPhotoPost=p;
+ let author=allUsersData[userKey(p.mobile)]||{name:p.name};
+ let likeCount=p.likes?Object.keys(p.likes).length:0;
+ let commentCount=p.comments?Object.keys(p.comments).length:0;
+ document.getElementById('pvImg').src=p.media;
+ document.getElementById('pvUser').innerHTML=`
+  <div class="avatar" onclick="closePhotoViewer();openUserProfile('${esc(p.mobile)}')">${avatarHTML(author)}</div>
+  <div><b>${esc(p.name)}</b><br><small style="color:#b0b3b8">${new Date(p.time).toLocaleString()}</small></div>`;
+ document.getElementById('pvText').innerText=p.text||'';
+ document.getElementById('pvActions').innerHTML=`
+  <div onclick="likePost('${p.id}')"><span data-icon="like"></span> ${likeCount}</div>
+  <div onclick="commentPost('${p.id}')"><span data-icon="comment"></span> ${commentCount}</div>
+  <div onclick="sharePost('${p.id}')"><span data-icon="share"></span></div>
+  <div onclick="savePost('${p.id}')"><span data-icon="save"></span></div>`;
+ document.getElementById('photoViewer').style.display='flex';
+ document.body.style.overflow='hidden';
+}
+function closePhotoViewer(){
+ document.getElementById('photoViewer').style.display='none';
+ document.getElementById('pvMenu').style.display='none';
+ document.getElementById('pvShade').style.display='none';
+ document.body.style.overflow='';
+}
+function togglePvMenu(){
+ let m=document.getElementById('pvMenu');
+ let s=document.getElementById('pvShade');
+ let open=m.style.display!=='block';
+ m.style.display=open?'block':'none';
+ s.style.display=open?'block':'none';
+}
+function savePhotoToPhone(){
+ if(!currentPhotoPost)return;
+ let a=document.createElement('a');
+ a.href=currentPhotoPost.media;
+ a.download='ConnectBD-'+Date.now()+'.jpg';
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+ togglePvMenu();
+}
+async function sharePhotoExternal(){
+ if(!currentPhotoPost)return;
+ togglePvMenu();
+ try{
+  let res=await fetch(currentPhotoPost.media);
+  let blob=await res.blob();
+  let file=new File([blob],'ConnectBD.jpg',{type:blob.type||'image/jpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:'ConnectBD',text:currentPhotoPost.text||''});
+   return;
+  }
+ }catch(e){}
+ if(navigator.share){
+  navigator.share({title:'ConnectBD',text:currentPhotoPost.text||''}).catch(()=>{});
+ }else{
+  sharePost(currentPhotoPost.id);
+ }
+}
+function reportPhoto(){
+ if(!currentPhotoPost)return;
+ togglePvMenu();
+ reportPost(currentPhotoPost.id);
+}
+
+// পোস্টের সব আইকন
+(function(){
+ const NEW={
+ globe:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+ pin:'<svg viewBox="0 0 24 24"><path d="M9 4h6l-1 7 3 3H7l3-3Z"/><path d="M12 14v7"/></svg>',
+ megaphone:'<svg viewBox="0 0 24 24"><path d="m3 11 14-6v14L3 13Z"/><path d="M7 13v6a2 2 0 0 0 4 0v-5"/></svg>',
+ robot:'<svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="2"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="13" r="1"/><circle cx="15" cy="13" r="1"/><path d="M9.5 16.5h5"/></svg>',
+ link:'<svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7L12.5 18.5"/></svg>',
+ eye:'<svg viewBox="0 0 24 24"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
+ warning:'<svg viewBox="0 0 24 24"><path d="M12 3 2.5 20h19Z"/><path d="M12 10v5M12 17.8v.2"/></svg>',
+ trash:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',
+ save:'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21Z"/></svg>',
+ like:'<svg viewBox="0 0 24 24"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Z"/><path d="M7 11l4.5-7.5c1.8 0 3 1.3 2.7 3L13.5 10H20a2 2 0 0 1 2 2.4l-1.2 6A2 2 0 0 1 18.8 20H7"/></svg>',
+ comment:'<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z"/></svg>',
+ share:'<svg viewBox="0 0 24 24"><path d="M13 5.5 20 12l-7 6.5v-4C7 14.5 4.5 16 3 19c0-7 3.5-11 10-11.5Z"/></svg>',
+ download:'<svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>',
+ report:'<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z"/><path d="M12 8v5M12 16.5v.5"/></svg>'
+ };
+ function fillNew(){
+  document.querySelectorAll('[data-icon]').forEach(el=>{
+   if(!el.innerHTML&&NEW[el.dataset.icon]){
+    el.classList.add('ic');
+    el.innerHTML=NEW[el.dataset.icon];
+   }
+  });
+ }
+ fillNew();
+ setInterval(fillNew,1000);
+})();
 function visiblePosts(){
  return allPosts.filter(p=>
   !p.archived&&!p.trashed&&
@@ -1156,6 +1362,102 @@ function showStory(){
   requestAnimationFrame(()=>bar.style.width='100%');
   storyTimer=setTimeout(nextStory,5000);
  }
+}
+
+/* ===== Reels ===== */
+let reelObserver=null;
+function ensureReelsPage(){
+ if(document.getElementById('reelsPage'))return;
+ let st=document.createElement('style');
+ st.innerHTML=`
+#reelsPage{position:fixed;inset:0;background:#000;z-index:600;display:none}
+#reelsBox{height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}
+#reelsBox::-webkit-scrollbar{display:none}
+.reelItem{position:relative;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;background:#000}
+.reelItem video{width:100%;height:100%;object-fit:cover;display:block}
+.reelTop{position:absolute;top:0;left:0;right:0;padding:16px;display:flex;align-items:center;gap:14px;color:#fff;font-size:22px;font-weight:bold;text-shadow:0 1px 4px #000;z-index:2}
+.reelInfo{position:absolute;left:14px;right:86px;bottom:26px;color:#fff;z-index:2;text-shadow:0 1px 4px #000}
+.reelUser{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.reelUser .avatar{width:40px;height:40px;font-size:17px;border:2px solid #fff}
+.reelActions{position:absolute;right:12px;bottom:26px;display:flex;flex-direction:column;gap:20px;align-items:center;color:#fff;z-index:2}
+.reelActions div{text-align:center;cursor:pointer;font-size:13px;text-shadow:0 1px 4px #000}
+.reelActions .ic{width:34px;height:34px;filter:drop-shadow(0 1px 3px #000)}
+.reelEmpty{height:100dvh;display:flex;align-items:center;justify-content:center;color:#fff;text-align:center;padding:30px}`;
+ document.head.appendChild(st);
+ let d=document.createElement('div');
+ d.id='reelsPage';
+ d.innerHTML='<div id="reelsBox"></div>';
+ document.body.appendChild(d);
+}
+function openReels(){
+ ensureReelsPage();
+ let reelsPage=document.getElementById('reelsPage');
+ let reelsBox=document.getElementById('reelsBox');
+ let videos=visiblePosts().filter(p=>p.media&&p.type==='video');
+ reelsPage.style.display='block';
+ document.body.style.overflow='hidden';
+ if(!videos.length){
+  reelsBox.innerHTML=`<div class="reelEmpty"><div>
+   <p style="font-size:20px;margin-bottom:16px">এখনো কোনো ভিডিও আপলোড হয় নাই</p>
+   <button onclick="closeReels()" style="padding:12px 26px;border:none;border-radius:24px;background:#1877F2;color:#fff;font-size:16px">ফিরে যাও</button>
+  </div></div>`;
+  return;
+ }
+ reelsBox.innerHTML=videos.map(p=>{
+  let author=allUsersData[userKey(p.mobile)]||{name:p.name};
+  let likeCount=p.likes?Object.keys(p.likes).length:0;
+  let commentCount=p.comments?Object.keys(p.comments).length:0;
+  return `<div class="reelItem">
+   <video src="${p.media}" loop playsinline preload="metadata" onclick="toggleReel(this,'${p.id}')"></video>
+   <div class="reelTop">
+    <span style="cursor:pointer" onclick="closeReels()"><span data-icon="back"></span></span>
+    <span>Reels</span>
+   </div>
+   <div class="reelInfo">
+    <div class="reelUser">
+     <div class="avatar" onclick="closeReels();openUserProfile('${esc(p.mobile)}')">${avatarHTML(author)}</div>
+     <b>${esc(p.name)}</b>
+    </div>
+    ${p.text?`<p>${esc(p.text)}</p>`:''}
+   </div>
+   <div class="reelActions">
+    <div onclick="likePost('${p.id}')"><span data-icon="like"></span><br><small>${likeCount}</small></div>
+    <div onclick="commentPost('${p.id}')"><span data-icon="comment"></span><br><small>${commentCount}</small></div>
+    <div onclick="sharePost('${p.id}')"><span data-icon="share"></span><br><small>Share</small></div>
+   </div>
+  </div>`;
+ }).join('');
+ reelsBox.scrollTop=0;
+ if(reelObserver)reelObserver.disconnect();
+ reelObserver=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+   let v=e.target.querySelector('video');
+   if(!v)return;
+   if(e.intersectionRatio>0.65){
+    v.muted=false;
+    v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})});
+   }else{
+    v.pause();
+   }
+  });
+ },{root:reelsBox,threshold:[0,0.65,1]});
+ reelsBox.querySelectorAll('.reelItem').forEach(item=>reelObserver.observe(item));
+}
+function toggleReel(v,id){
+ if(v.paused){
+  v.muted=false;
+  v.play();
+  addView(id);
+ }else{
+  v.pause();
+ }
+}
+function closeReels(){
+ document.querySelectorAll('#reelsBox video').forEach(v=>v.pause());
+ if(reelObserver)reelObserver.disconnect();
+ let reelsPage=document.getElementById('reelsPage');
+ if(reelsPage)reelsPage.style.display='none';
+ document.body.style.overflow='';
 }
 function addStoryReplyBar(st){
  let old=document.getElementById('storyReplyBar');if(old)old.remove();
@@ -3446,6 +3748,150 @@ document.addEventListener('focusout',e=>{
   get pending(){return queue.length>0;},
   addEventListener(){},removeEventListener(){}
  };
+})();
+</script>
+<div id="ptr" style="position:fixed;top:-50px;left:50%;transform:translateX(-50%);width:40px;height:40px;background:#242526;border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:9999;transition:top .2s;box-shadow:0 2px 8px rgba(0,0,0,.5)">
+<svg id="ptrIcon" viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#2d88ff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4h-4"/></svg>
+</div>
+<style>
+@keyframes ptrSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.ptrSpinning{animation:ptrSpin .7s linear infinite}
+</style>
+<script>
+(function(){
+ let startY=0,pulling=false,dist=0;
+ let ptr=document.getElementById('ptr');
+ let icon=document.getElementById('ptrIcon');
+ document.addEventListener('touchstart',e=>{
+  if(window.scrollY<=0){startY=e.touches[0].clientY;pulling=true;dist=0;}
+ },{passive:true});
+ document.addEventListener('touchmove',e=>{
+  if(!pulling)return;
+  dist=e.touches[0].clientY-startY;
+  if(dist>0&&window.scrollY<=0){
+   let show=Math.min(dist*0.5,70);
+   ptr.style.top=(show-40)+'px';
+   icon.style.transform='rotate('+(dist*2)+'deg)';
+  }
+ },{passive:true});
+ document.addEventListener('touchend',()=>{
+  if(!pulling)return;
+  pulling=false;
+  if(dist>120){
+   ptr.style.top='15px';
+   icon.style.transform='';
+   icon.classList.add('ptrSpinning');
+   setTimeout(()=>{
+    if(typeof renderFeed==='function')renderFeed();
+    if(typeof renderStories==='function')renderStories();
+    if(typeof renderMyPosts==='function')renderMyPosts();
+    icon.classList.remove('ptrSpinning');
+    ptr.style.top='-50px';
+   },700);
+  }else{
+   ptr.style.top='-50px';
+  }
+  dist=0;
+ });
+})();
+</script>
+<style>
+.ic{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;vertical-align:middle}
+.ic svg{width:26px;height:26px;stroke:#b0b3b8;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic.active svg{stroke:#2d88ff}
+.fbBottom .ic svg{width:30px;height:30px}
+.menuGrid .ic svg{width:34px;height:34px}
+.menuList p{display:flex!important;align-items:center!important;gap:12px!important;justify-content:flex-start!important;text-align:left!important}
+.menuList p [data-icon="chevron"],.menuList p [data-icon="chevronUp"]{margin-left:auto}
+</style>
+<script>
+// সব আইকন একসাথে ফাইনাল
+(function(){
+ const ALL={
+ home:'<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>',
+ search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+ message:'<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg>',
+ plus:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+ plusPlain:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+ users:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 15.2c2.6.2 4.7 1.8 5.4 4.8"/></svg>',
+ bell:'<svg viewBox="0 0 24 24"><path d="M18 16H6c1.2-1.5 2-3 2-6a4 4 0 0 1 8 0c0 3 .8 4.5 2 6Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>',
+ menu:'<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+ video:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9.5 5 2.5-5 2.5Z"/></svg>',
+ chevron:'<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
+ chevronUp:'<svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>',
+ chart:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>',
+ clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ bookmark:'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4Z"/></svg>',
+ shop:'<svg viewBox="0 0 24 24"><path d="M4 7 5.5 3h13L20 7a3.5 3.5 0 0 1-7 0 3.5 3.5 0 0 1-7 0 3.5 3.5 0 0 1-2-1Z"/><path d="M5 12v9h14v-9M9.5 21v-5h5v5"/></svg>',
+ user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"/></svg>',
+ help:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v1.5M12 17h.01"/></svg>',
+ lifebuoy:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="m5.5 5.5 3 3M15.5 15.5l3 3M18.5 5.5l-3 3M8.5 15.5l-3 3"/></svg>',
+ warning:'<svg viewBox="0 0 24 24"><path d="M12 3 2.5 20h19Z"/><path d="M12 10v4M12 17h.01"/></svg>',
+ settings:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.2 2.2M16.8 16.8 19 19M19 5l-2.2 2.2M7.2 16.8 5 19"/></svg>',
+ dollar:'<svg viewBox="0 0 24 24"><path d="M12 2.5v19M16.5 6.5c-.8-1.3-2.4-2-4.5-2-2.8 0-4.5 1.5-4.5 3.5 0 4.8 9.3 2.7 9.3 7 0 2-1.9 3.5-4.8 3.5-2.2 0-4-.9-4.8-2.3"/></svg>',
+ diamond:'<svg viewBox="0 0 24 24"><path d="M7 3h10l4 6-9 12L3 9Z"/><path d="M3 9h18M12 21 8.5 9 12 3l3.5 6Z"/></svg>',
+ one:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5 12.5 7v10"/></svg>',
+ grid:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>',
+ threads:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7"/></svg>',
+ camera:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.8h.01"/></svg>',
+ whatsapp:'<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13.2 8L3 21l1.1-4.6A9 9 0 1 1 21 12Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2.5-1-1 .8a6.5 6.5 0 0 1-1.8-1.8l.8-1-1-2.5Z"/></svg>'
+ };
+ function fillIcons(){
+  document.querySelectorAll('[data-icon]').forEach(el=>{
+   if(!el.innerHTML&&ALL[el.dataset.icon]){
+    el.classList.add('ic');
+    el.innerHTML=ALL[el.dataset.icon];
+   }
+  });
+ }
+ fillIcons();
+ document.addEventListener('DOMContentLoaded',fillIcons);
+ window.addEventListener('load',fillIcons);
+ setInterval(fillIcons,1000);
+})();
+</script>
+<script>
+// Create মেনুর নতুন আইকন
+(function(){
+ const NEW={
+ pen:'<svg viewBox="0 0 24 24"><path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4Z"/></svg>',
+ live:'<svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="13" height="10" rx="2"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/></svg>',
+ note:'<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6Z"/><path d="M15 3v4h4M9 12h6M9 16h6"/></svg>'
+ };
+ function fillNew(){
+  document.querySelectorAll('[data-icon]').forEach(el=>{
+   if(!el.innerHTML&&NEW[el.dataset.icon]){
+    el.classList.add('ic');
+    el.innerHTML=NEW[el.dataset.icon];
+   }
+  });
+ }
+ fillNew();
+ setInterval(fillNew,1000);
+})();
+</script>
+<script>
+// চ্যাটের নতুন আইকন
+(function(){
+ const NEW={
+ edit:'<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+ back:'<svg viewBox="0 0 24 24"><path d="M19 12H5m6-7-7 7 7 7"/></svg>',
+ phone:'<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>',
+ close:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+ image:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m5 19 5.5-5.5 3 3L17 13l2 2"/></svg>',
+ send:'<svg viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4Z"/></svg>',
+ mic:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'
+ };
+ function fillNew(){
+  document.querySelectorAll('[data-icon]').forEach(el=>{
+   if(!el.innerHTML&&NEW[el.dataset.icon]){
+    el.classList.add('ic');
+    el.innerHTML=NEW[el.dataset.icon];
+   }
+  });
+ }
+ fillNew();
+ setInterval(fillNew,1000);
 })();
 </script>
 </body>
