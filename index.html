@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="bn"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>ConnectBD</title><link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -161,18 +161,35 @@
 #cbEnd{background:#e41e3f}
 </style></head><body>
 
-<div id="splash" onclick="closeSplash()"><video id="splashVideo" src="loading.mp4" autoplay muted playsinline></video><p>Skip</p></div>
+<div id="splash" onclick="closeSplash()">
+ <img src="logo.png" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:110px;height:110px;object-fit:contain">
+ <div style="position:absolute;bottom:70px;left:0;right:0;text-align:center">
+  <div style="color:#8a8d91;font-size:11px;margin-bottom:3px">from</div>
+  <div style="display:flex;align-items:center;justify-content:center;gap:5px">
+   <img src="addovra.png" style="width:20px;height:20px;object-fit:contain">
+   <span style="color:#fff;font-size:16px;font-weight:600">Addovra</span>
+  </div>
+ </div>
+</div>
 
 <div id="authPage">
-<div class="authStep" id="step0"><div style="padding:18px;font-size:22px">✕</div>
-<div style="text-align:center;color:#b0b3b8">English (US) ⌄</div>
+<div class="authStep" id="step0">
+<div onclick="openLang()" style="text-align:center;color:#b0b3b8;padding-top:18px;cursor:pointer"><span id="langName">English (US)</span> ⌄</div>
 <img src="icon.png" style="width:85px;height:85px;border-radius:50%;display:block;margin:50px auto 40px">
-<div style="padding:0 18px"><input id="loginMobile" class="fbInput" placeholder="Mobile number or email">
-<input id="loginPass" type="password" class="fbInput" placeholder="Password"><span onclick="togglePass(this)" style="cursor:pointer;margin-left:-38px;position:relative">👁️</span>
-<button class="fbBtn" onclick="login()">Log in</button>
-<p onclick="forgotPassword()" style="text-align:center;margin-top:22px;color:#1877f2;cursor:pointer">Forgot password?</p></div>
-<div class="fbBottomAuth"><button class="fbCreateBtn" onclick="goStep(1)">Create new account</button>
-<p style="margin-top:16px;font-size:18px">∞ ConnectBD</p></div></div>
+<div style="padding:0 18px"><input id="loginMobile" class="fbInput" data-ph="mobile" placeholder="Mobile number or email">
+<input id="loginPass" type="password" class="fbInput" data-ph="password" placeholder="Password"><span onclick="togglePass(this)" style="cursor:pointer;margin-left:-38px;position:relative">👁</span>
+<button class="fbBtn" onclick="login()" data-i18n="login">Log in</button>
+<p onclick="forgotPassword()" style="text-align:center;margin-top:22px;color:#1877f2;cursor:pointer" data-i18n="forgot">Forgot password?</p></div>
+<div class="fbBottomAuth"><button class="fbCreateBtn" onclick="goStep(1)" data-i18n="create">Create new account</button>
+<div style="text-align:center;padding:14px 0 22px">
+ <div style="color:#8a8d91;font-size:11px;margin-bottom:3px">from</div>
+ <div style="display:flex;align-items:center;justify-content:center;gap:5px">
+  <img src="addovra.png" style="width:20px;height:20px;object-fit:contain">
+  <span style="color:#fff;font-size:16px;font-weight:600">Addovra</span>
+ </div>
+</div>
+</div>
+</div>
 
 <div class="authStep" id="step1" style="display:none"><div class="fbTop"><span onclick="goStep(0)">←</span><span class="voiceBtn" onclick="toggleVoice()">🔊 [CC]</span></div>
 <img src="icon.png" style="width:140px;height:140px;border-radius:32px;display:block;margin:35px auto">
@@ -647,7 +664,7 @@ const auth=firebase.auth();
 let splashClosed=false;
 function closeSplash(){if(splashClosed)return;splashClosed=true;let s=document.getElementById('splash');s.style.opacity='0';setTimeout(()=>s.style.display='none',600)}
 if(sessionStorage.getItem('splashSeen')){document.getElementById('splash').style.display='none';splashClosed=true}
-else{sessionStorage.setItem('splashSeen','yes');document.getElementById('splashVideo').onended=closeSplash;setTimeout(closeSplash,7000)}
+else{sessionStorage.setItem('splashSeen','yes');setTimeout(closeSplash,1500)}
 
 let user=JSON.parse(localStorage.getItem('cbd_user')||'null');
 let allPosts=[],allStories=[],allUsersData={},myRequests={},sentRequests={},signupData={};
@@ -1004,6 +1021,21 @@ function showPage(id){
  }
  window.scrollTo(0,0);
 }
+function compressImage(file,maxW=1080,quality=0.85){
+ return new Promise((resolve,reject)=>{
+  let img=new Image();
+  img.onload=()=>{
+   let scale=Math.min(1,maxW/img.width);
+   let c=document.createElement('canvas');
+   c.width=Math.round(img.width*scale);
+   c.height=Math.round(img.height*scale);
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+   resolve(c.toDataURL('image/jpeg',quality));
+  };
+  img.onerror=reject;
+  img.src=URL.createObjectURL(file);
+ });
+}
 function postHTML(p){
  let author=allUsersData[userKey(p.mobile)]||{name:p.name};
  let myReact=p.likes&&p.likes[userKey(user.mobile)];
@@ -1023,8 +1055,8 @@ function postHTML(p){
  ${p.isAd?`<p style="color:#f5c542;margin-top:8px">📣 Sponsored</p>`:''}
  ${p.aiContent?`<p style="color:#b0b3b8;margin-top:8px">🤖 AI content</p>`:''}
  ${p.productLink?`<p style="margin-top:8px">🔗 <a href="${esc(p.productLink)}" target="_blank" style="color:#4599ff">${esc(p.productLink)}</a></p>`:''}
- ${p.media&&p.type==='image'?`<img src="${p.media}">`:''}
- ${p.media&&p.type==='video'?`<video src="${p.media}" controls playsinline onplay="addView('${p.id}')"></video>`:''}
+ ${p.media&&p.type==='image'?`<img src="${p.media}" loading="lazy" decoding="async">`:''}
+ ${p.media&&p.type==='video'?`<video src="${p.media}" controls playsinline preload="metadata" onplay="addView('${p.id}')"></video>`:''}
  <div style="margin-top:8px;color:#b0b3b8">${reactIcons||'👍'} ${likeCount} &nbsp; 💬 ${comments.length} ${p.type==='video'?'&nbsp; 👁️ '+(p.views||0)+' views':''}</div>
  <div class="actions"><span class="${liked?'liked':''}" onclick="likePost('${p.id}')" oncontextmenu="showReactions('${p.id}');return false" ontouchstart="reactTimer=setTimeout(()=>showReactions('${p.id}'),500)" ontouchend="clearTimeout(reactTimer)">${liked?(myReact===true?'👍':myReact):'👍'} লাইক</span>
  <span onclick="commentPost('${p.id}')">💬 কমেন্ট</span>
@@ -1068,27 +1100,31 @@ function renderStories(){
   let author=allUsersData[userKey(st.mobile)]||{name:st.name};
   return `<div class="storyCard" onclick="openStory(${i})">
    ${st.type==='video'
-     ?`<video src="${st.media}" muted playsinline></video>`
-     :`<img src="${st.media}">`}
+     ?`<video src="${st.media}" muted playsinline preload="metadata"></video>`
+     :`<img src="${st.media}" loading="lazy" decoding="async">`}
    <div class="storyUser">${avatarHTML(author)}</div>
    <div class="storyName">${st.mobile===user.mobile?'Your story':esc(st.name)}</div>
   </div>`;
  }).join('');
  stories.innerHTML=html;
 }
-function uploadStory(input){
+async function uploadStory(input){
  let f=input.files[0];if(!f)return;
  if(f.size>8*1024*1024)return alert('ফাইলটা বেশি বড়। 8 MB এর ছোট ছবি/ভিডিও দাও।');
- let r=new FileReader();
- r.onload=async e=>{
-  await db.ref('stories').push({
-   name:user.name,mobile:user.mobile,media:e.target.result,
-   type:f.type.startsWith('video')?'video':'image',time:Date.now()
-  });
-  alert('স্টোরি দেওয়া হয়ে গেছে ✅\n২৪ ঘণ্টা থাকবে।');
-  showPage('home');
- };
- r.readAsDataURL(f);input.value='';
+ let isVideo=f.type.startsWith('video');
+ let media;
+ if(isVideo){
+  media=await new Promise(res=>{let r=new FileReader();r.onload=e=>res(e.target.result);r.readAsDataURL(f)});
+ }else{
+  media=await compressImage(f);
+ }
+ await db.ref('stories').push({
+  name:user.name,mobile:user.mobile,media:media,
+  type:isVideo?'video':'image',time:Date.now()
+ });
+ alert('স্টোরি দেওয়া হয়ে গেছে ✅\n২৪ ঘণ্টা থাকবে।');
+ showPage('home');
+ input.value='';
 }
 let currentStoryIndex=0,storyTimer=null;
 function openStory(index){
@@ -1795,7 +1831,7 @@ function openChat(mobile){
  chatName.innerText=currentChatUser.name;
  chatAvatar.innerHTML=avatarHTML(currentChatUser);
  chatAvatar.style.cursor='pointer';
- addVoiceBtn();
+ setupChatBar();
  chatAvatar.onclick=()=>openUserProfile(mobile);
  cancelReply();
  if(chatListener)chatListener.off();
@@ -1815,16 +1851,16 @@ function openChat(mobile){
    let press=`oncontextmenu="messageMenu('${m.id}');return false" ontouchstart="msgTimer=setTimeout(()=>messageMenu('${m.id}'),500)" ontouchend="clearTimeout(msgTimer)"`;
    let body;
    if(m.deleted)
-    body=`<div class="msgBubble" style="background:transparent;border:1px solid #3a3b3c;color:#b0b3b8;font-style:italic">মেসেজটি মুছে ফেলা হয়েছে</div>`;
+    body=`<div class="msgBubble" style="background:transparent;border:1px solid #3a3b3c;color:#b0b3b8;font-style:italic;max-width:100%">মেসেজটি মুছে ফেলা হয়েছে</div>`;
    else if(m.type==='image')
-    body=`<img src="${m.media}" ${press} style="max-width:230px;border-radius:16px;cursor:pointer">`;
+    body=`<img src="${m.media}" ${press} style="max-width:230px;width:100%;border-radius:16px;cursor:pointer;display:block">`;
    else if(m.type==='audio')
-    body=`<div ${press}><audio src="${m.media}" controls style="max-width:240px"></audio></div>`;
+    body=`<div ${press}><audio src="${m.media}" controls style="max-width:240px;width:100%"></audio></div>`;
    else if(m.type==='video')
-    body=`<div ${press}><video src="${m.media}" controls playsinline style="max-width:240px;border-radius:16px"></video></div>`;
+    body=`<div ${press}><video src="${m.media}" controls playsinline style="max-width:240px;width:100%;border-radius:16px;display:block"></video></div>`;
    else
     body=`<div class="msgBubble" ${press}
-     style="background:${mine?'#1877F2':'#3a3b3c'}">${quote}${m.forwarded?'<small style="opacity:.75">↗️ Forwarded<br></small>':''}${esc(m.text)}
+     style="background:${mine?'#1877F2':'#3a3b3c'};max-width:100%;word-break:break-word">${quote}${m.forwarded?'<small style="opacity:.75">↗️ Forwarded<br></small>':''}${esc(m.text)}
      ${m.edited?'<br><small style="opacity:.75">Edited</small>':''}</div>`;
    let tick='';
    if(mine&&lastMine&&m.id===lastMine.id){
@@ -1835,8 +1871,8 @@ function openChat(mobile){
     tick=`<span class="tick ${m.seen?'tickSeen':''}">${m.seen?'✓✓':'✓'}</span>`;
    }
    return `<div class="msgRow" style="justify-content:${mine?'flex-end':'flex-start'}">
-    ${mine?'':`<div class="avatar" style="width:28px;height:28px;font-size:13px;cursor:pointer" onclick="openUserProfile('${esc(m.from)}')">${avatarHTML(currentChatUser)}</div>`}
-    <div style="position:relative">${body}${m.reaction?`<span style="position:absolute;bottom:-10px;${mine?'left':'right'}:-6px;background:#242526;border-radius:12px;padding:1px 5px;font-size:14px">${m.reaction}</span>`:''}</div>${tick}</div>`;
+    ${mine?'':`<div class="avatar" style="width:28px;height:28px;font-size:13px;cursor:pointer;flex-shrink:0" onclick="openUserProfile('${esc(m.from)}')">${avatarHTML(currentChatUser)}</div>`}
+    <div style="position:relative;max-width:78%;min-width:0">${body}${m.reaction?`<span style="position:absolute;bottom:-10px;${mine?'left':'right'}:-6px;background:#242526;border-radius:12px;padding:1px 5px;font-size:14px">${m.reaction}</span>`:''}</div>${tick}</div>`;
   }).join(''):`<div class="empty">কোনো মেসেজ নাই।<br>প্রথম মেসেজটা তুমিই পাঠাও 👋</div>`;
   chatBox.scrollTop=chatBox.scrollHeight;
  });
@@ -1990,7 +2026,8 @@ function addVoiceBtn(){
  if(document.getElementById('voiceBtn'))return;
  let b=document.createElement('button');
  b.id='voiceBtn';b.innerText='🎤';
- b.style.cssText='background:#1877F2;color:#fff;border:0;border-radius:50%;width:46px;height:46px;font-size:20px;flex-shrink:0;cursor:pointer';
+ b.style.cssText='background:#1877F2;color:#fff;border:0;border-radius:50%;width:40px;height:40px;font-size:17px;flex-shrink:0;cursor:pointer';
+ chatInput.style.flex='1';chatInput.style.minWidth='0';
  b.ontouchstart=e=>{e.preventDefault();startVoice()};
  b.ontouchend=e=>{e.preventDefault();stopVoice()};
  b.onmousedown=startVoice;
@@ -2018,13 +2055,118 @@ async function startVoice(){
    r.readAsDataURL(blob);
   };
   voiceRecorder.start();
-  document.getElementById('voiceBtn').innerText='🔴';
+  document.getElementById('voiceBtn').style.opacity='0.4';
  }catch(e){alert('মাইকের অনুমতি দাও: '+e.message)}
 }
 function stopVoice(){
  if(!voiceRecorder)return;
  voiceRecorder.stop();voiceRecorder=null;
- document.getElementById('voiceBtn').innerText='🎤';
+ document.getElementById('voiceBtn').style.opacity='1';
+}
+function setupChatBar(){
+ if(document.getElementById('chatBar')){updateChatBar();return}
+ let oldBar=chatInput.parentNode;
+ let bar=document.createElement('div');bar.id='chatBar';
+ bar.style.cssText='display:flex;align-items:center;gap:2px;background:transparent;padding:8px 4px';
+ let icon='background:none;border:0;padding:5px;cursor:pointer;flex-shrink:0;display:flex;align-items:center';
+ let svg=p=>'<svg width="27" height="27" viewBox="0 0 24 24">'+p+'</svg>';
+ let plusIcon=svg('<circle cx="12" cy="12" r="10" fill="#2b4bff"/><path d="M12 7v10M7 12h10" stroke="#000" stroke-width="2.4" stroke-linecap="round"/>');
+ let camIcon=svg('<path fill="#2b4bff" d="M9 4h6l1.2 2H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3.8z"/><circle cx="12" cy="13" r="3.6" fill="#000"/>');
+ let imgIcon=svg('<rect x="3" y="5" width="18" height="14" rx="2.5" fill="#2b4bff"/><circle cx="8.5" cy="10" r="1.8" fill="#000"/><path fill="#000" d="M5 17l4.5-4.5 3 3L16 12l3 3v2z"/>');
+ let micIcon=svg('<path fill="#2b4bff" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3z"/><path fill="#2b4bff" d="M17 11a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/>');
+ let smileIcon=svg('<circle cx="12" cy="12" r="10" fill="#2b4bff"/><circle cx="8.5" cy="10" r="1.4" fill="#000"/><circle cx="15.5" cy="10" r="1.4" fill="#000"/><path d="M7.5 14a5.5 5.5 0 0 0 9 0" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round"/>');
+ let likeIcon=svg('<path fill="#2b4bff" d="M2 21h4V9H2zM23 10a2 2 0 0 0-2-2h-6.3l.9-4.6v-.3a1.5 1.5 0 0 0-.4-1.1L14.1 1 7.6 7.6A2 2 0 0 0 7 9v10a2 2 0 0 0 2 2h9a2 2 0 0 0 1.8-1.2l3-7A2 2 0 0 0 23 10z"/>');
+ let sendIcon=svg('<path fill="#2b4bff" d="M3.4 20.4l17.8-7.5c.8-.35.8-1.45 0-1.8L3.4 3.6c-.66-.29-1.39.2-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/>');
+ bar.innerHTML=
+ '<span id="barIcons" style="display:flex;align-items:center">'
+ +'<button style="'+icon+'" onclick="chatMediaInput.click()">'+plusIcon+'</button>'
+ +'<button style="'+icon+'" onclick="chatCameraInput.click()">'+camIcon+'</button>'
+ +'<button style="'+icon+'" onclick="chatMediaInput.click()">'+imgIcon+'</button>'
+ +'<button id="voiceBtn" style="'+icon+'">'+micIcon+'</button>'
+ +'</span>'
+ +'<button id="barExpand" style="'+icon+';display:none;color:#2b4bff;font-size:30px;font-weight:bold" onclick="expandChatBar()">›</button>'
+ +'<div id="barInputWrap" style="flex:1;min-width:0;display:flex;align-items:center;background:#2c2c2e;border-radius:22px;padding:2px 4px 2px 14px"></div>'
+ +'<button id="barLike" style="'+icon+'" onclick="sendLike()">'+likeIcon+'</button>'
+ +'<button id="barSend" style="'+icon+';display:none" onclick="sendMsg();setTimeout(updateChatBar,100)">'+sendIcon+'</button>'
+ +'<input type="file" id="chatMediaInput" accept="image/*,video/*" style="display:none" onchange="previewPhoto(this)">'
+ +'<input type="file" id="chatCameraInput" accept="image/*" capture="environment" style="display:none" onchange="previewPhoto(this)">';
+ oldBar.parentNode.insertBefore(bar,oldBar.nextSibling);
+ oldBar.style.display='none';
+ chatInput.placeholder='Message';
+ chatInput.style.cssText='flex:1;min-width:0;background:none;border:0;color:#fff;font-size:16px;outline:none;padding:9px 0';
+ document.getElementById('barInputWrap').appendChild(chatInput);
+ let emoji=document.createElement('button');
+ emoji.innerHTML=smileIcon;emoji.style.cssText=icon;
+ emoji.onclick=toggleEmojiRow;
+ document.getElementById('barInputWrap').appendChild(emoji);
+ let vb=document.getElementById('voiceBtn');
+ vb.ontouchstart=e=>{e.preventDefault();startVoice()};
+ vb.ontouchend=e=>{e.preventDefault();stopVoice()};
+ vb.onmousedown=startVoice;vb.onmouseup=stopVoice;
+ chatInput.addEventListener('input',updateChatBar);
+ updateChatBar();
+}
+function updateChatBar(){
+ let typing=chatInput.value.trim().length>0;
+ document.getElementById('barIcons').style.display=typing?'none':'flex';
+ document.getElementById('barExpand').style.display=typing?'flex':'none';
+ document.getElementById('barLike').style.display=typing?'none':'flex';
+ document.getElementById('barSend').style.display=typing?'flex':'none';
+}
+function expandChatBar(){
+ document.getElementById('barIcons').style.display='flex';
+ document.getElementById('barExpand').style.display='none';
+}
+function sendLike(){
+ if(!currentChatMobile)return;
+ db.ref('chats/'+chatIdWith(currentChatMobile)+'/messages').push({
+  from:user.mobile,to:currentChatMobile,text:'👍',type:'text',seen:false,time:Date.now()
+ });
+}
+function toggleEmojiRow(){
+ let old=document.getElementById('emojiRow');
+ if(old){old.remove();return}
+ let d=document.createElement('div');d.id='emojiRow';
+ d.style.cssText='display:flex;justify-content:space-around;background:transparent;padding:12px 6px';
+ d.innerHTML=['😊','😆','❤️','😮','😢','😡','👍','🙏'].map(e=>
+  '<span style="font-size:30px;cursor:pointer" onclick="chatInput.value+=\''+e+'\';updateChatBar();chatInput.focus()">'+e+'</span>').join('');
+ let bar=document.getElementById('chatBar');
+ bar.parentNode.insertBefore(d,bar);
+}
+let pendingPhoto=null;
+function previewPhoto(input){
+ let f=input.files[0];input.value='';
+ if(!f||!currentChatMobile)return;
+ if(f.size>8*1024*1024)return alert('ফাইলটা বেশি বড়। 8 MB এর ছোট ছবি/ভিডিও পাঠাও।');
+ let r=new FileReader();
+ r.onload=e=>{
+  pendingPhoto={data:e.target.result,type:f.type.startsWith('video')?'video':'image'};
+  let old=document.getElementById('photoPreview');if(old)old.remove();
+  let d=document.createElement('div');d.id='photoPreview';
+  d.style.cssText='position:fixed;inset:0;background:#000;z-index:10001;display:flex;align-items:center;justify-content:center';
+  d.innerHTML=
+  (pendingPhoto.type==='video'
+   ?'<video src="'+pendingPhoto.data+'" controls playsinline style="max-width:100%;max-height:100%"></video>'
+   :'<img src="'+pendingPhoto.data+'" style="max-width:100%;max-height:100%;object-fit:contain">')
+  +'<button onclick="document.getElementById(\'photoPreview\').remove();pendingPhoto=null" '
+  +'style="position:absolute;top:16px;left:16px;background:rgba(0,0,0,.5);color:#fff;border:0;border-radius:50%;width:42px;height:42px;font-size:20px;cursor:pointer">✕</button>'
+  +'<button onclick="sendPreviewPhoto()" '
+  +'style="position:absolute;bottom:26px;right:22px;background:#2b4bff;border:0;border-radius:50%;width:60px;height:60px;cursor:pointer;display:flex;align-items:center;justify-content:center">'
+  +'<svg width="30" height="30" viewBox="0 0 24 24"><path fill="#fff" d="M3.4 20.4l17.8-7.5c.8-.35.8-1.45 0-1.8L3.4 3.6c-.66-.29-1.39.2-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>'
+  +'</button>';
+  document.body.appendChild(d);
+ };
+ r.readAsDataURL(f);
+}
+function sendPreviewPhoto(){
+ if(!pendingPhoto||!currentChatMobile)return;
+ let data={from:user.mobile,to:currentChatMobile,media:pendingPhoto.data,
+  type:pendingPhoto.type,seen:false,time:Date.now()};
+ if(replyingTo)data.replyTo=replyingTo;
+ db.ref('chats/'+chatIdWith(currentChatMobile)+'/messages').push(data);
+ cancelReply();
+ pendingPhoto=null;
+ document.getElementById('photoPreview').remove();
 }
 function sendMsg(){
  if(!currentChatMobile)return;
@@ -3124,5 +3266,187 @@ function cbEndCall(){
  cbHideCall();
 }
  </script>
+<div id="langSheet" onclick="if(event.target==this)closeLang()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999">
+ <div style="position:absolute;bottom:0;left:0;right:0;background:#242526;border-radius:16px 16px 0 0;padding:10px 0 26px">
+  <div style="text-align:center;color:#fff;font-size:17px;font-weight:600;padding:12px" data-i18n="chooseLang">Choose language</div>
+  <div onclick="setLang('bn')" style="padding:15px 22px;color:#fff;font-size:16px;cursor:pointer">বাংলা</div>
+  <div onclick="setLang('en')" style="padding:15px 22px;color:#fff;font-size:16px;cursor:pointer">English (US)</div>
+  <div onclick="setLang('hi')" style="padding:15px 22px;color:#fff;font-size:16px;cursor:pointer">हिन्दी</div>
+  <div onclick="setLang('ar')" style="padding:15px 22px;color:#fff;font-size:16px;cursor:pointer">العربية</div>
+ </div>
+</div>
+<script>
+const LANG={
+ en:{name:'English (US)',mobile:'Mobile number or email',password:'Password',login:'Log in',forgot:'Forgot password?',create:'Create new account',chooseLang:'Choose language'},
+ bn:{name:'বাংলা',mobile:'মোবাইল নম্বর বা ইমেইল',password:'পাসওয়ার্ড',login:'লগ ইন',forgot:'পাসওয়ার্ড ভুলে গেছো?',create:'নতুন অ্যাকাউন্ট তৈরি করো',chooseLang:'ভাষা বেছে নাও'},
+ hi:{name:'हिन्दी',mobile:'मोबाइल नंबर या ईमेल',password:'पासवर्ड',login:'लॉग इन करें',forgot:'पासवर्ड भूल गए?',create:'नया खाता बनाएं',chooseLang:'भाषा चुनें'},
+ ar:{name:'العربية',mobile:'رقم الهاتف أو البريد الإلكتروني',password:'كلمة المرور',login:'تسجيل الدخول',forgot:'هل نسيت كلمة المرور؟',create:'إنشاء حساب جديد',chooseLang:'اختر اللغة'}
+};
+function openLang(){document.getElementById('langSheet').style.display='block'}
+function closeLang(){document.getElementById('langSheet').style.display='none'}
+function setLang(l){
+ localStorage.setItem('lang',l);
+ let t=LANG[l];
+ document.getElementById('langName').textContent=t.name;
+ document.querySelectorAll('[data-i18n]').forEach(e=>{if(t[e.dataset.i18n])e.textContent=t[e.dataset.i18n]});
+ document.querySelectorAll('[data-ph]').forEach(e=>{if(t[e.dataset.ph])e.placeholder=t[e.dataset.ph]});
+ document.documentElement.dir=(l=='ar')?'rtl':'ltr';
+ closeLang();
+}
+setLang(localStorage.getItem('lang')||'en');
+</script>
+<div id="forgotPage" style="display:none;position:fixed;inset:0;background:#18191a;z-index:998;padding:18px">
+ <div onclick="closeForgot()" style="font-size:22px;color:#fff;cursor:pointer">✕</div>
+ <div id="forgotStep1">
+  <h2 style="color:#fff;margin:40px 0 10px">Find your account</h2>
+  <p style="color:#b0b3b8;margin-bottom:24px">Enter the email address you used to create your account.</p>
+  <input id="forgotEmail" class="fbInput" placeholder="Email address">
+  <button class="fbBtn" onclick="sendReset()">Next</button>
+ </div>
+ <div id="forgotStep2" style="display:none;text-align:center">
+  <div style="font-size:60px;margin:60px 0 20px">✉️</div>
+  <h2 style="color:#fff;margin-bottom:10px">Check your email</h2>
+  <p style="color:#b0b3b8;line-height:1.6">We sent a password reset link to<br><b id="forgotSentTo" style="color:#fff"></b><br>Tap the link in the email to set a new password.</p>
+  <button class="fbBtn" onclick="closeForgot()" style="margin-top:30px">Done</button>
+  <p onclick="sendReset()" style="color:#1877f2;margin-top:20px;cursor:pointer">Resend email</p>
+ </div>
+</div>
+<script>
+function forgotPassword(){
+ document.getElementById('forgotPage').style.display='block';
+ document.getElementById('forgotStep1').style.display='block';
+ document.getElementById('forgotStep2').style.display='none';
+}
+function closeForgot(){document.getElementById('forgotPage').style.display='none'}
+function sendReset(){
+ let email=document.getElementById('forgotEmail').value.trim();
+ if(!email.includes('@')){alert('Enter a valid email address');return}
+ auth.sendPasswordResetEmail(email).then(()=>{
+  document.getElementById('forgotSentTo').textContent=email;
+  document.getElementById('forgotStep1').style.display='none';
+  document.getElementById('forgotStep2').style.display='block';
+ }).catch(e=>alert(e.message));
+}
+</script>
+<script>
+let fOtp='',fOtpTime=0,fUserKey='';
+function forgotPassword(){
+ let old=document.getElementById('forgotOverlay');if(old)old.remove();
+ let d=document.createElement('div');d.id='forgotOverlay';
+ d.style.cssText='position:fixed;inset:0;background:#18191a;z-index:9998;padding:18px;overflow:auto';
+ d.innerHTML='<div onclick="document.getElementById(\'forgotOverlay\').remove()" style="font-size:22px;color:#fff;cursor:pointer">✕</div>'
+ +'<div id="fStep1"><h2 style="color:#fff;margin:40px 0 10px">Find your account</h2>'
+ +'<p style="color:#b0b3b8;margin-bottom:24px">Enter the email address you used to create your account.</p>'
+ +'<input id="fEmail" class="fbInput" placeholder="Email address">'
+ +'<button class="fbBtn" onclick="forgotNext()">Next</button></div>'
+ +'<div id="fStep2" style="display:none"><h2 style="color:#fff;margin:40px 0 10px">Enter OTP code</h2>'
+ +'<p style="color:#b0b3b8;margin-bottom:24px">We sent a 6-digit code to your email.</p>'
+ +'<input id="fOtpInput" type="number" placeholder="------" style="width:100%;box-sizing:border-box;padding:14px;font-size:24px;text-align:center;letter-spacing:8px;background:#242526;color:#fff;border:2px solid #1877f2;border-radius:12px;outline:none">'
+ +'<button class="fbBtn" onclick="forgotVerify()" style="margin-top:16px">Submit</button>'
+ +'<p onclick="forgotNext()" style="text-align:center;color:#1877f2;margin-top:20px;cursor:pointer">Resend code</p></div>'
+ +'<div id="fStep3" style="display:none"><h2 style="color:#fff;margin:40px 0 10px">Set new password</h2>'
+ +'<p style="color:#b0b3b8;margin-bottom:24px">Choose a new password for your account.</p>'
+ +'<input id="fNewPass" type="password" class="fbInput" placeholder="New password">'
+ +'<input id="fConfirmPass" type="password" class="fbInput" placeholder="Confirm re-password">'
+ +'<button class="fbBtn" onclick="forgotFinish()">Finish</button></div>';
+ document.body.appendChild(d);
+}
+async function forgotNext(){
+ let email=document.getElementById('fEmail').value.trim();
+ if(!email.includes('@'))return alert('সঠিক ইমেইল ঠিকানা দাও');
+ try{
+  let snap=await db.ref('users').orderByChild('email').equalTo(email).once('value');
+  if(!snap.exists())return alert('❌ এই ইমেইল দিয়ে কোনো অ্যাকাউন্ট পাওয়া যায়নি');
+  fUserKey=Object.keys(snap.val())[0];
+  fOtp=String(Math.floor(100000+Math.random()*900000));
+  fOtpTime=Date.now();
+  let exp=new Date(Date.now()+15*60000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  await emailjs.send('service_z284vb8','template_499lpdt',{email:email,passcode:fOtp,time:exp});
+  document.getElementById('fStep1').style.display='none';
+  document.getElementById('fStep3').style.display='none';
+  document.getElementById('fStep2').style.display='block';
+ }catch(e){alert('সমস্যা: '+(e.text||e.message||e))}
+}
+function forgotVerify(){
+ let code=document.getElementById('fOtpInput').value.trim();
+ if(Date.now()-fOtpTime>15*60000)return alert('OTP এর সময় শেষ, Resend code চাপ দাও');
+ if(code!==fOtp)return alert('❌ ভুল OTP, আবার দেখো');
+ document.getElementById('fStep2').style.display='none';
+ document.getElementById('fStep3').style.display='block';
+}
+async function forgotFinish(){
+ let p1=document.getElementById('fNewPass').value;
+ let p2=document.getElementById('fConfirmPass').value;
+ if(p1.length<6)return alert('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দাও');
+ if(p1!==p2)return alert('❌ দুইটা পাসওয়ার্ড মিলে নাই');
+ try{
+  await db.ref('users/'+fUserKey).update({password:p1});
+  document.getElementById('forgotOverlay').remove();
+  alert('✅ নতুন পাসওয়ার্ড সেট হয়ে গেছে! এখন Log in করো।');
+ }catch(e){alert('সমস্যা: '+e.message)}
+}
+</script>
+<script>
+document.addEventListener('focusin',e=>{
+ if(e.target.tagName==='INPUT'){
+  document.querySelectorAll('.fbBottomAuth').forEach(el=>el.style.display='none');
+ }
+});
+document.addEventListener('focusout',e=>{
+ if(e.target.tagName==='INPUT'){
+  setTimeout(()=>{
+   if(document.activeElement.tagName!=='INPUT'){
+    document.querySelectorAll('.fbBottomAuth').forEach(el=>el.style.display='');
+   }
+  },200);
+ }
+});
+</script>
+<script>
+// সব অ্যাপে ভয়েস চলার ব্যবস্থা
+(function(){
+ class MyUtterance{
+  constructor(text){this.text=text||'';this.lang='bn-BD';this.rate=1;this.pitch=1;this.voice=null;this.onend=null;this.onerror=null;}
+ }
+ let queue=[],playing=false,currentAudio=null;
+ function chunks(text){
+  let parts=text.match(/[^।.!?]+[।.!?]*/g)||[text],out=[],cur='';
+  parts.forEach(p=>{
+   if((cur+p).length>180){if(cur)out.push(cur);cur=p;}
+   else cur+=p;
+  });
+  if(cur)out.push(cur);
+  return out;
+ }
+ function playNext(){
+  if(!queue.length){playing=false;return;}
+  playing=true;
+  let u=queue[0];
+  let lang=(u.lang||'bn').slice(0,2);
+  let list=chunks(u.text),i=0;
+  function step(){
+   if(i>=list.length){queue.shift();if(u.onend)u.onend();playNext();return;}
+   let url='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl='+lang+'&q='+encodeURIComponent(list[i]);
+   currentAudio=new Audio(url);
+   currentAudio.playbackRate=u.rate||1;
+   currentAudio.onended=()=>{i++;step();};
+   currentAudio.onerror=()=>{i++;step();};
+   currentAudio.play().catch(()=>{i++;step();});
+  }
+  step();
+ }
+ window.SpeechSynthesisUtterance=MyUtterance;
+ window.speechSynthesis={
+  speak(u){queue.push(u);if(!playing)playNext();},
+  cancel(){queue=[];playing=false;if(currentAudio){currentAudio.pause();currentAudio=null;}},
+  pause(){if(currentAudio)currentAudio.pause();},
+  resume(){if(currentAudio)currentAudio.play();},
+  getVoices(){return[{name:'Bangla',lang:'bn-BD'},{name:'English',lang:'en-US'}];},
+  get speaking(){return playing;},
+  get pending(){return queue.length>0;},
+  addEventListener(){},removeEventListener(){}
+ };
+})();
+</script>
 </body>
 </html>
