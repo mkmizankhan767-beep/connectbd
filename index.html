@@ -3926,19 +3926,103 @@ async function changePassword(){
  user.password=p;localStorage.setItem('cbd_user',JSON.stringify(user));
  alert('Password বদলে গেছে ✅');
 }
-function openSubscription(plan){
- subscriptionBox.innerHTML=`<div class="card" style="text-align:center;padding:35px 18px">
- <div style="font-size:60px">${plan.includes('Plus')?'💎':'①'}</div>
- <h1 style="margin:14px 0">${plan}</h1>
- <p style="color:#b0b3b8;line-height:1.7">বিশেষ ব্যাজ, বেশি রিচ আর প্রিমিয়াম ফিচার।<br>এখন সবার জন্য ফ্রি ট্রায়াল।</p>
- <h2 style="color:#42b883;margin:18px 0">৳0 / মাস</h2>
- <button class="btn" onclick="subscribePlan('${plan}')">Activate করো</button></div>`;
- showPage('subscription');
+let selectedPlusPack=null;
+function isVerified(u){
+ return u&&u.verifiedUntil&&u.verifiedUntil>Date.now();
 }
-async function subscribePlan(plan){
- await db.ref('users/'+userKey(user.mobile)+'/subscription').set(plan);
- user.subscription=plan;localStorage.setItem('cbd_user',JSON.stringify(user));refreshMyUI();
- alert(plan+' চালু হয়ে গেছে ✅');
+function openSubscription(plan){
+ if(!plan.includes('Plus')){
+  subscriptionBox.innerHTML=`<div class="card" style="text-align:center;padding:35px 18px">
+  <div style="font-size:60px">①</div><h1 style="margin:14px 0">${plan}</h1>
+  <p style="color:#b0b3b8;line-height:1.7">শীঘ্রই আসছে।</p></div>`;
+  showPage('subscription');return;
+ }
+ let first=!user.plusBought;
+ let packs=[
+  {name:first?'প্রথম মাসের অফার':'মাসিক প্যাক',price:first?36:99,days:30},
+  {name:'বার্ষিক প্যাক',price:899,days:365}
+ ];
+ selectedPlusPack=null;
+ subscriptionBox.innerHTML=`
+ <div style="padding:8px 4px">
+ <h1 style="margin:10px 0 6px">ConnectBD Plus ✔️</h1>
+ <p style="color:#b0b3b8;line-height:1.6">ভেরিফাইড ব্যাজ পেতে প্যাক বেছে নগদে টাকা পাঠাও, তারপর TrxID দাও। যাচাই শেষে ব্যাজ চালু হবে।</p>
+ ${isVerified(user)?`<div class="card" style="margin-top:14px;border:1px solid #1877F2">
+  <b>✔️ তোমার ভেরিফাইড ব্যাজ চালু আছে</b>
+  <p style="color:#b0b3b8;margin-top:6px">মেয়াদ শেষ: ${new Date(user.verifiedUntil).toLocaleDateString()}</p></div>`:''}
+ <div style="margin:18px 0">
+ ${packs.map((p,i)=>`
+  <div onclick="selectPlusPack(${p.price},${p.days},this)"
+   style="background:#242526;border:2px solid #3a3b3c;border-radius:14px;padding:18px;margin-bottom:12px;cursor:pointer">
+   <b style="font-size:18px">${p.name}</b><br>
+   <span style="font-size:28px;font-weight:bold">৳${p.price}</span>
+   <span style="color:#b0b3b8"> / ${p.days===30?'১ মাস':'১ বছর'}</span>
+  </div>`).join('')}
+ </div>
+ <div class="card">
+  <b>নগদ (Send Money): 01905721090</b>
+  <p style="color:#b0b3b8;margin:8px 0">টাকা পাঠানোর পর TrxID টা নিচে দাও</p>
+  <input id="plusTrx" placeholder="TrxID লেখো">
+  <button class="btn" style="padding:15px;border-radius:30px" onclick="submitPlus()">রিকোয়েস্ট পাঠাও</button>
+ </div>
+ <p style="color:#b0b3b8;line-height:1.6;font-size:14px">ভুয়া তথ্য বা ভুয়া TrxID দিলে ব্যাজ বাতিল হবে এবং টাকা ফেরত দেওয়া হবে না। মেয়াদ শেষ হলে ব্যাজ নিজে থেকে চলে যাবে।</p>
+ <div id="plusAdminBox"></div>
+ </div>`;
+ showPage('subscription');
+ if(isAdmin())loadPlusRequests();
+}
+function selectPlusPack(price,days,el){
+ selectedPlusPack={price:price,days:days};
+ [...el.parentNode.children].forEach(c=>c.style.borderColor='#3a3b3c');
+ el.style.borderColor='#1877F2';
+}
+async function submitPlus(){
+ let trx=document.getElementById('plusTrx').value.trim();
+ if(!selectedPlusPack)return alert('আগে একটা প্যাক বেছে নাও');
+ if(trx.length<6)return alert('সঠিক TrxID দাও');
+ await db.ref('plusRequests').push({
+  name:user.name,mobile:user.mobile,
+  price:selectedPlusPack.price,days:selectedPlusPack.days,
+  trx:trx,status:'pending',time:Date.now()
+ });
+ alert('রিকোয়েস্ট পাঠানো হইছে ✅\nযাচাই শেষে ভেরিফাইড ব্যাজ চালু হবে।');
+}
+async function loadPlusRequests(){
+ let s=await db.ref('plusRequests').once('value');
+ let list=Object.entries(s.val()||{})
+  .map(([id,r])=>({id,...r}))
+  .filter(r=>r.status==='pending')
+  .sort((a,b)=>b.time-a.time);
+ let box=document.getElementById('plusAdminBox');
+ if(!box)return;
+ box.innerHTML=`<h2 style="margin:24px 0 12px">অ্যাডমিন: Plus রিকোয়েস্ট (${list.length})</h2>`+
+ (list.length?list.map(r=>`
+  <div class="card">
+   <b>${esc(r.name)}</b> • ${esc(r.mobile)}<br>
+   <span style="color:#b0b3b8">৳${r.price} / ${r.days} দিন • TrxID: ${esc(r.trx)}</span>
+   <div style="display:flex;gap:8px;margin-top:12px">
+    <button class="addBtn" onclick="approvePlus('${r.id}','${esc(r.mobile)}',${r.days})">Approve ✔️</button>
+    <button class="removeBtn" onclick="rejectPlus('${r.id}')">Reject</button>
+   </div>
+  </div>`).join(''):`<div class="empty">কোনো রিকোয়েস্ট নাই</div>`);
+}
+async function approvePlus(id,mobile,days){
+ if(!confirm('নগদে টাকা আসছে কিনা মিলিয়ে দেখছো তো?'))return;
+ let snap=await db.ref('users/'+userKey(mobile)+'/verifiedUntil').once('value');
+ let current=snap.val()||0;
+ let start=Math.max(current,Date.now());
+ await db.ref('users/'+userKey(mobile)).update({
+  verifiedUntil:start+days*24*60*60*1000,
+  plusBought:true,
+  subscription:'ConnectBD Plus'
+ });
+ await db.ref('plusRequests/'+id+'/status').set('approved');
+ alert('ব্যাজ চালু হয়ে গেছে ✔️');
+ loadPlusRequests();
+}
+async function rejectPlus(id){
+ await db.ref('plusRequests/'+id+'/status').set('rejected');
+ loadPlusRequests();
 }
 function openEdits(){
  showPage('home');
