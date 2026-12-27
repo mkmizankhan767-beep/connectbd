@@ -7242,5 +7242,154 @@ allBtn.onclick=()=>{
   }
 };
 </script>
+<script>
+// Move All Floating Buttons Inside Settings
+let settingsPanel=null;
+let collectedBtns=[];
+
+function btnLabel(btn){
+  let html=btn.innerHTML;
+  if(html.includes('M18 8'))return 'শব্দ সতর্কবার্তা';
+  if(html.includes('M4 14'))return 'ভয়েসের গতি';
+  if(html.includes('M4 6h16'))return 'Close Friends থেকে Archive';
+  if(btn.textContent.includes('x')&&html.includes('svg'))return 'ভয়েসের গতি';
+  if(html.includes('<rect x="4"')||html.includes('<rect x="3"'))return 'টুলস';
+  return 'অন্যান্য সুবিধা';
+}
+
+function collectFloatingBtns(){
+  if(collectedBtns.length)return collectedBtns;
+  let btns=[...document.querySelectorAll('button')].filter(btn=>{
+    let s=getComputedStyle(btn);
+    let r=btn.getBoundingClientRect();
+    let isFloating=s.position==='fixed'&&parseInt(s.zIndex||'0')>=10005;
+    let isTopBell=r.top>=0&&r.top<90&&r.left>innerWidth*0.35&&r.left<innerWidth*0.65&&
+                  btn.innerHTML.includes('M18 8');
+    return isFloating||isTopBell;
+  });
+  collectedBtns=btns;
+  return btns;
+}
+
+function settingsHeading(){
+  let els=[...document.querySelectorAll('div,span,h1,h2,b,strong')].filter(el=>{
+    let r=el.getBoundingClientRect();
+    let t=el.textContent.trim();
+    return el.children.length===0&&r.top>=0&&r.top<180&&
+           ['Settings','সেটিংস','Menu','মেনু'].includes(t);
+  });
+  return els[0]||null;
+}
+function isSettingsScreen(){
+  if(settingsHeading())return true;
+  let text=document.body.innerText||'';
+  return (text.includes('Log out')||text.includes('লগ আউট'))&&
+         (text.includes('Settings')||text.includes('সেটিংস'));
+}
+
+setInterval(()=>{
+  let btns=collectFloatingBtns();
+  if(!btns.length)return;
+
+  if(!isSettingsScreen()){
+    if(settingsPanel)settingsPanel.style.display='none';
+    btns.forEach(btn=>{
+      if(!settingsPanel||!settingsPanel.contains(btn))btn.style.display='none';
+    });
+    return;
+  }
+
+  if(!settingsPanel||!document.body.contains(settingsPanel)){
+    settingsPanel=document.createElement('div');
+    settingsPanel.id='connectbdToolsPanel';
+    settingsPanel.style.cssText='background:#242526;border-radius:14px;padding:14px;margin:12px;color:#fff;font-family:sans-serif';
+    settingsPanel.innerHTML='<b style="font-size:17px">ConnectBD সুবিধা</b><div id="toolsGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"></div>';
+
+    let heading=settingsHeading();
+    if(heading&&heading.parentElement){
+      heading.parentElement.after(settingsPanel);
+    }else{
+      document.body.appendChild(settingsPanel);
+      settingsPanel.style.cssText+=';position:fixed;left:0;right:0;top:90px;z-index:10008;max-height:70vh;overflow:auto';
+    }
+
+    let grid=settingsPanel.querySelector('#toolsGrid');
+    btns.forEach(btn=>{
+      let wrap=document.createElement('div');
+      wrap.style.cssText='background:#18191a;border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center';
+      btn.style.position='static';
+      btn.style.display='flex';
+      btn.style.margin='0';
+      wrap.appendChild(btn);
+      let label=document.createElement('span');
+      label.textContent=btnLabel(btn);
+      label.style.cssText='font-size:13px;color:#e4e6eb';
+      wrap.appendChild(label);
+      grid.appendChild(wrap);
+    });
+  }
+  settingsPanel.style.display='block';
+  btns.forEach(btn=>btn.style.display='flex');
+},600);
+</script>
+ <script>
+// Move Grid Button To Top Beside Logo
+let gridBtnEl=null;
+
+function findGridBtn(){
+  if(gridBtnEl&&document.body.contains(gridBtnEl))return gridBtnEl;
+  let candidates=[...document.querySelectorAll('button,div')].filter(el=>{
+    let r=el.getBoundingClientRect();
+    let svg=el.querySelector('svg');
+    if(!svg)return false;
+    let rects=svg.querySelectorAll('rect');
+    return rects.length>=4&&r.width>=36&&r.width<=64&&r.height>=36&&r.height<=64&&
+           !el.textContent.trim();
+  });
+  candidates.sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
+  gridBtnEl=candidates[candidates.length-1]||null;
+  return gridBtnEl;
+}
+
+function isHomeNow(){
+  return [...document.querySelectorAll('input,textarea')].some(el=>
+    (el.placeholder||'').includes("What's on your mind")&&el.offsetParent!==null
+  );
+}
+
+setInterval(()=>{
+  let btn=findGridBtn();
+  if(!btn)return;
+
+  if(!isHomeNow()){
+    btn.style.display='none';
+    return;
+  }
+
+  let logo=[...document.querySelectorAll('div,span,h1,h2,b,strong')].find(el=>
+    el.textContent.trim()==='ConnectBD'&&el.getBoundingClientRect().top<100
+  );
+  if(!logo)return;
+  let lr=logo.getBoundingClientRect();
+  if(lr.width>innerWidth*0.52){
+    logo.style.fontSize='25px';
+    lr=logo.getBoundingClientRect();
+  }
+
+  btn.style.position='fixed';
+  btn.style.left=(lr.right+6)+'px';
+  btn.style.top=(lr.top+(lr.height-42)/2)+'px';
+  btn.style.right='auto';
+  btn.style.bottom='auto';
+  btn.style.width='42px';
+  btn.style.height='42px';
+  btn.style.minWidth='42px';
+  btn.style.zIndex='10007';
+  btn.style.display='flex';
+  btn.style.alignItems='center';
+  btn.style.justifyContent='center';
+  btn.style.margin='0';
+},250);
+</script>
 </body>
 </html>
