@@ -6336,34 +6336,45 @@ setInterval(()=>{
 },400);
 </script>
 <script>
-// ===== Custom Popup (লিংকের লেখা ছাড়া) =====
+// ===== Auto Custom Popup (Replace ছাড়াই) =====
 let popupChain=Promise.resolve();
+let popupAnswers=[];
+let popupIndex=0;
+let popupLastEl=null;
+let popupReplaying=false;
+let popupClearTimer=null;
+
+document.addEventListener('click',e=>{
+  if(!popupReplaying)popupLastEl=e.target.closest('button')||e.target;
+},true);
+
+window.addEventListener('error',e=>{
+  if(String(e.message).includes('POPUP_WAIT'))e.preventDefault();
+});
+window.addEventListener('unhandledrejection',e=>{
+  if(String(e.reason).includes('POPUP_WAIT'))e.preventDefault();
+});
 
 function showPopup({message='',input=false,defaultValue='',okText='OK',cancelText=null}){
   return new Promise(resolve=>{
     let wrap=document.createElement('div');
     wrap.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:20000;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box';
     wrap.innerHTML=
-      '<div style="background:#242526;color:#e4e6eb;width:100%;max-width:340px;border-radius:16px;padding:20px;box-shadow:0 8px 30px rgba(0,0,0,.6);font-family:sans-serif;animation:popIn .18s ease">'+
+      '<div style="background:#242526;color:#e4e6eb;width:100%;max-width:340px;border-radius:16px;padding:20px;box-shadow:0 8px 30px rgba(0,0,0,.6);font-family:sans-serif">'+
         '<div class="popMsg" style="font-size:15px;line-height:1.5;white-space:pre-line;word-break:break-word"></div>'+
         (input?'<input class="popInput" style="width:100%;box-sizing:border-box;margin-top:14px;padding:12px;border:none;border-radius:10px;background:#3a3b3c;color:#fff;font-size:15px;outline:none">':'')+
         '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px">'+
           (cancelText?'<button class="popCancel" style="background:#3a3b3c;color:#e4e6eb;border:none;padding:10px 18px;border-radius:10px;font-size:15px;font-weight:bold;cursor:pointer"></button>':'')+
           '<button class="popOk" style="background:#1877f2;color:#fff;border:none;padding:10px 22px;border-radius:10px;font-size:15px;font-weight:bold;cursor:pointer"></button>'+
         '</div>'+
-      '</div>'+
-      '<style>@keyframes popIn{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}</style>';
+      '</div>';
     document.body.appendChild(wrap);
-
     wrap.querySelector('.popMsg').textContent=message;
     wrap.querySelector('.popOk').textContent=okText;
-
     let inp=wrap.querySelector('.popInput');
     if(inp){inp.value=defaultValue||'';setTimeout(()=>inp.focus(),100);}
-
     function done(val){wrap.remove();resolve(val);}
     wrap.querySelector('.popOk').onclick=()=>done(input?inp.value:true);
-
     let cancelBtn=wrap.querySelector('.popCancel');
     if(cancelBtn){
       cancelBtn.textContent=cancelText;
@@ -6372,21 +6383,41 @@ function showPopup({message='',input=false,defaultValue='',okText='OK',cancelTex
     wrap.onclick=e=>{
       if(e.target===wrap&&cancelText)done(input?null:false);
     };
-    if(inp)inp.onkeydown=e=>{
-      if(e.key==='Enter')done(inp.value);
-    };
+    if(inp)inp.onkeydown=e=>{if(e.key==='Enter')done(inp.value);};
   });
 }
 
-window.myAlert=(msg)=>{
-  popupChain=popupChain.then(()=>showPopup({message:String(msg)}));
-  return popupChain;
-};
-window.myConfirm=(msg)=>showPopup({message:String(msg),okText:'হ্যাঁ',cancelText:'না'});
-window.myPrompt=(msg,def='')=>showPopup({message:String(msg),input:true,defaultValue:def,okText:'OK',cancelText:'বাতিল'});
+function popupAsk(opts){
+  if(popupIndex<popupAnswers.length){
+    return popupAnswers[popupIndex++];
+  }
+  let el=popupLastEl;
+  showPopup(opts).then(val=>{
+    popupAnswers.push(val);
+    popupIndex=0;
+    if(el){
+      popupReplaying=true;
+      try{el.click();}catch(e){}
+      popupReplaying=false;
+    }
+    clearTimeout(popupClearTimer);
+    popupClearTimer=setTimeout(()=>{
+      popupAnswers=[];
+      popupIndex=0;
+    },1000);
+  });
+  throw new Error('POPUP_WAIT');
+}
 
-// সব পুরানো alert() এখন এই পপআপে যাবে
-window.alert=(msg)=>{myAlert(msg);};
+window.alert=(msg)=>{
+  popupChain=popupChain.then(()=>showPopup({message:String(msg)}));
+};
+window.prompt=(msg,def='')=>popupAsk({
+  message:String(msg),input:true,defaultValue:def,okText:'OK',cancelText:'বাতিল'
+});
+window.confirm=(msg)=>popupAsk({
+  message:String(msg),okText:'হ্যাঁ',cancelText:'না'
+});
 </script>
 </body>
-</html>
+</html>ি
