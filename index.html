@@ -6631,5 +6631,38 @@ setInterval(()=>{
   });
 },300);
 </script>
+<script>
+// Cover Old Header Buttons In Chat
+let headerCover=document.createElement('div');
+headerCover.id='headerCover';
+headerCover.style.cssText='position:fixed;top:0;right:50px;width:102px;height:60px;background:#18191a;z-index:10004;display:none';
+document.body.appendChild(headerCover);
+
+setInterval(()=>{
+  let searchBtn=document.getElementById('chatSearchBtn');
+  let wallpaperBtn=document.getElementById('wallpaperBtn');
+  if(!searchBtn||!wallpaperBtn)return;
+
+  let inChat=searchBtn.style.display!=='none';
+  headerCover.style.display=inChat?'block':'none';
+  if(!inChat)return;
+
+  searchBtn.style.display='flex';
+  searchBtn.style.left='auto';
+  searchBtn.style.right='104px';
+  searchBtn.style.top='9px';
+  searchBtn.style.width='42px';
+  searchBtn.style.height='42px';
+  searchBtn.style.zIndex='10005';
+
+  wallpaperBtn.style.display='flex';
+  wallpaperBtn.style.left='auto';
+  wallpaperBtn.style.right='56px';
+  wallpaperBtn.style.top='9px';
+  wallpaperBtn.style.width='42px';
+  wallpaperBtn.style.height='42px';
+  wallpaperBtn.style.zIndex='10005';
+},250);
+</script>
 </body>
 </html>
