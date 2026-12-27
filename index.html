@@ -1364,15 +1364,28 @@ function postHTML(p){
  <span onclick="sharePost('${p.id}')">${ic('share',20)} শেয়ার</span>
  <span onclick="savePost('${p.id}')">${ic('save',20)} Save</span>
  ${!isMine?`<span onclick="reportPost('${p.id}')">${ic('warning',20)} Report</span>`:''}</div>
- ${comments.map(([cid,c])=>`
+ ${comments.map(([cid,c])=>{
+  let cLikes=c.likes?Object.keys(c.likes).length:0;
+  let cLiked=c.likes&&c.likes[userKey(user.mobile)];
+  let replies=c.replies?Object.entries(c.replies):[];
+  return `
  <div style="background:#3a3b3c;padding:8px 12px;border-radius:12px;margin-top:6px">
   <b>${esc(c.name)}:</b> ${esc(c.text)}${c.edited?' <small style="color:#b0b3b8">(Edited)</small>':''}
-  ${c.mobile===user.mobile?`<div style="margin-top:6px">
-   <span style="color:#4599ff;cursor:pointer;font-size:14px" onclick="editComment('${p.id}','${cid}')">${ic('edit',15)} Edit</span>
+  <div style="margin-top:6px;font-size:14px">
+   <span style="color:${cLiked?'#4599ff':'#b0b3b8'};cursor:pointer;font-weight:bold" onclick="likeComment('${p.id}','${cid}')">👍 লাইক${cLikes?' ('+cLikes+')':''}</span>
    &nbsp;&nbsp;
-   <span style="color:#e41e3f;cursor:pointer;font-size:14px" onclick="deleteComment('${p.id}','${cid}')">${ic('trash',15)} Delete</span>
-  </div>`:''}
- </div>`).join('')}
+   <span style="color:#b0b3b8;cursor:pointer;font-weight:bold" onclick="replyComment('${p.id}','${cid}','${esc(c.name)}')">↩️ Reply</span>
+   ${c.mobile===user.mobile?`&nbsp;&nbsp;
+   <span style="color:#4599ff;cursor:pointer" onclick="editComment('${p.id}','${cid}')">Edit</span>
+   &nbsp;&nbsp;
+   <span style="color:#e41e3f;cursor:pointer" onclick="deleteComment('${p.id}','${cid}')">Delete</span>`:''}
+  </div>
+  ${replies.map(([rid,r])=>`
+  <div style="background:#242526;padding:7px 11px;border-radius:10px;margin:7px 0 2px 22px">
+   <b>${esc(r.name)}:</b> ${esc(r.text)}
+   ${r.mobile===user.mobile?`<span style="color:#e41e3f;cursor:pointer;font-size:13px" onclick="deleteReply('${p.id}','${cid}','${rid}')"> &nbsp;Delete</span>`:''}
+  </div>`).join('')}
+ </div>`}).join('')}
  </div>`;
 }
 
@@ -4723,6 +4736,716 @@ async function unblockUser(){
  alert('✅ Unblock হয়ে গেছে');
  renderFeed();renderUsers();renderPeople();
 }
+</script>
+<script>
+// Comment Reply + Like
+async function likeComment(postId,commentId){
+ let ref=db.ref('posts/'+postId+'/comments/'+commentId+'/likes/'+userKey(user.mobile));
+ let snap=await ref.once('value');
+ if(snap.exists())await ref.remove();
+ else await ref.set(true);
+}
+function replyComment(postId,commentId,name){
+ let old=document.getElementById('commentBox');if(old)old.remove();
+ let d=document.createElement('div');d.id='commentBox';
+ d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:flex-end;justify-content:center';
+ d.innerHTML='<div style="background:#242526;color:#fff;width:100%;max-width:500px;border-radius:18px 18px 0 0;padding:18px">'
+ +'<h3 style="margin:0 0 12px">↩️ '+name+' কে Reply দাও</h3>'
+ +'<textarea id="commentInput" rows="3" placeholder="তোমার Reply..." style="width:100%;box-sizing:border-box;background:#3a3b3c;color:#fff;border:0;border-radius:12px;padding:13px;font-size:16px;outline:none"></textarea>'
+ +'<div style="display:flex;gap:10px;margin-top:12px">'
+ +'<button style="flex:1;padding:13px;background:#3a3b3c;color:#fff;border:0;border-radius:12px;font-size:16px" onclick="document.getElementById(\'commentBox\').remove()">Cancel</button>'
+ +'<button style="flex:1;padding:13px;background:#1877F2;color:#fff;border:0;border-radius:12px;font-size:16px;font-weight:bold" onclick="sendReply(\''+postId+'\',\''+commentId+'\')">পাঠাও ➤</button>'
+ +'</div></div>';
+ document.body.appendChild(d);
+ setTimeout(()=>document.getElementById('commentInput').focus(),200);
+}
+function sendReply(postId,commentId){
+ let t=document.getElementById('commentInput').value.trim();
+ if(!t)return alert('আগে কিছু লেখো');
+ if(hasBadWord(t)){checkBadWords(t,'Reply');return}
+ db.ref('posts/'+postId+'/comments/'+commentId+'/replies')
+  .push({name:user.name,mobile:user.mobile,text:t,time:Date.now()});
+ document.getElementById('commentBox').remove();
+}
+async function deleteReply(postId,commentId,replyId){
+ if(!confirm('এই Reply টা Delete করবা?'))return;
+ await db.ref('posts/'+postId+'/comments/'+commentId+'/replies/'+replyId).remove();
+}
+</script>
+<script>
+// Asol Live Video
+let livePeers={},liveViewerRef=null;
+async function startLive(){
+ let title=prompt('লাইভের টাইটেল লেখো:','আসসালামু আলাইকুম, লাইভে আসছি 🔴');
+ if(title===null)return;
+ if(hasBadWord(title)){checkBadWords(title,'Live টাইটেল');return}
+ try{liveStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true})}
+ catch(e){return alert('ক্যামেরা খোলা যাচ্ছে না: '+e.message)}
+ let ref=db.ref('lives').push();currentLiveId=ref.key;
+ await ref.set({name:user.name,mobile:user.mobile,title:title,status:'live',time:Date.now()});
+ liveTitle.innerText=title;liveVideo.srcObject=liveStream;liveVideo.muted=true;
+ liveScreen.style.display='block';listenLiveComments(currentLiveId);
+ db.ref('lives/'+currentLiveId+'/viewers').on('child_added',async s=>{
+  let v=s.val(),vid=s.key;
+  if(!v.offer||livePeers[vid])return;
+  let pc2=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  livePeers[vid]=pc2;
+  liveStream.getTracks().forEach(t=>pc2.addTrack(t,liveStream));
+  pc2.onicecandidate=e=>{if(e.candidate)
+   db.ref('lives/'+currentLiveId+'/viewers/'+vid+'/hostCandidates').push(e.candidate.toJSON())};
+  await pc2.setRemoteDescription(new RTCSessionDescription(v.offer));
+  let ans=await pc2.createAnswer();
+  await pc2.setLocalDescription(ans);
+  await db.ref('lives/'+currentLiveId+'/viewers/'+vid)
+   .update({answer:{type:ans.type,sdp:ans.sdp}});
+  db.ref('lives/'+currentLiveId+'/viewers/'+vid+'/viewerCandidates')
+   .on('child_added',c=>pc2.addIceCandidate(new RTCIceCandidate(c.val())).catch(()=>{}));
+ });
+ alert('🔴 তুমি এখন লাইভে আছো! বন্ধুরা তোমাকে দেখতে আর শুনতে পাবে।');
+}
+async function joinLive(liveId){
+ currentLiveId=liveId;liveScreen.style.display='block';
+ liveTitle.innerText='লাইভে ঢুকতেছে...';listenLiveComments(liveId);
+ let snap=await db.ref('lives/'+liveId).once('value'),l=snap.val();
+ if(l)liveTitle.innerText=l.name+' • '+(l.title||'');
+ let pc2=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+ livePeers.me=pc2;
+ pc2.addTransceiver('video',{direction:'recvonly'});
+ pc2.addTransceiver('audio',{direction:'recvonly'});
+ pc2.ontrack=e=>{liveVideo.srcObject=e.streams[0];liveVideo.muted=false;liveVideo.play().catch(()=>{})};
+ liveViewerRef=db.ref('lives/'+liveId+'/viewers').push();
+ pc2.onicecandidate=e=>{if(e.candidate)
+  liveViewerRef.child('viewerCandidates').push(e.candidate.toJSON())};
+ let offer=await pc2.createOffer();
+ await pc2.setLocalDescription(offer);
+ await liveViewerRef.set({mobile:user.mobile,name:user.name,
+  offer:{type:offer.type,sdp:offer.sdp},time:Date.now()});
+ liveViewerRef.on('value',async s=>{
+  let v=s.val();
+  if(v&&v.answer&&!pc2.currentRemoteDescription)
+   await pc2.setRemoteDescription(new RTCSessionDescription(v.answer));
+ });
+ liveViewerRef.child('hostCandidates').on('child_added',
+  c=>pc2.addIceCandidate(new RTCIceCandidate(c.val())).catch(()=>{}));
+}
+async function endLive(){
+ Object.values(livePeers).forEach(p=>{try{p.close()}catch(e){}});
+ livePeers={};
+ if(liveStream)liveStream.getTracks().forEach(t=>t.stop());
+ liveStream=null;
+ if(currentLiveId){
+  let snap=await db.ref('lives/'+currentLiveId).once('value');
+  if(snap.exists()&&snap.val().mobile===user.mobile)
+   await db.ref('lives/'+currentLiveId+'/status').set('ended');
+  db.ref('lives/'+currentLiveId+'/viewers').off();
+ }
+ if(liveViewerRef){liveViewerRef.off();liveViewerRef.remove();liveViewerRef=null}
+ if(liveCommentListener)liveCommentListener.off();
+ currentLiveId=null;liveVideo.srcObject=null;liveScreen.style.display='none';
+}
+</script>
+<script>
+// Mutual Friends
+let mutualCache={};
+function usersIcon(){
+ return '<svg viewBox="0 0 24 24" style="width:17px;height:17px;vertical-align:-3px;stroke:#4599ff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 15.2c2.6.2 4.7 1.8 5.4 4.8"/></svg>';
+}
+async function friendMobilesOf(mobile){
+ if(mutualCache[mobile])return mutualCache[mobile];
+ let set=new Set();
+ let a=await db.ref('requests/'+userKey(mobile)).once('value');
+ Object.values(a.val()||{}).forEach(r=>{if(r.status==='accepted')set.add(r.fromMobile)});
+ let b=await db.ref('sentRequests/'+userKey(mobile)).once('value');
+ Object.values(b.val()||{}).forEach(r=>{if(r.status==='accepted')set.add(r.toMobile)});
+ mutualCache[mobile]=set;
+ return set;
+}
+async function mutualFriends(mobile){
+ let theirs=await friendMobilesOf(mobile);
+ let mine=new Set(myFriends().map(f=>f.mobile));
+ return [...theirs].filter(m=>mine.has(m)&&m!==user.mobile)
+  .map(m=>allUsersData[userKey(m)]).filter(Boolean);
+}
+const oldOpenUserProfile=openUserProfile;
+openUserProfile=function(mobile){
+ oldOpenUserProfile(mobile);
+ if(mobile===user.mobile)return;
+ mutualFriends(mobile).then(list=>{
+  let box=document.getElementById('upInfo');
+  if(!box||document.getElementById('mutualLine'))return;
+  let names=list.slice(0,3).map(u=>esc(u.name)).join(', ');
+  box.innerHTML+='<br><span id="mutualLine" style="color:#4599ff;cursor:pointer" onclick="showMutual(\''+esc(mobile)+'\')">'+usersIcon()+' '+
+   (list.length?list.length+' mutual friends'+(names?': '+names:''):'No mutual friends')+'</span>';
+ });
+};
+async function showMutual(mobile){
+ let list=await mutualFriends(mobile);
+ alert(list.length?
+  'Mutual friends ('+list.length+' জন):\n\n'+list.map(u=>'- '+u.name).join('\n'):
+  'তোমাদের কোনো কমন বন্ধু নাই');
+}
+setInterval(()=>{
+ document.querySelectorAll('#searchResults .card,#allUsers .card').forEach(card=>{
+  if(card.dataset.mutualDone)return;
+  let nameEl=card.querySelector('b');
+  if(!nameEl)return;
+  let u=Object.values(allUsersData).find(x=>x.name===nameEl.innerText.trim());
+  if(!u||u.mobile===user.mobile)return;
+  card.dataset.mutualDone='1';
+  mutualFriends(u.mobile).then(list=>{
+   if(!list.length)return;
+   let small=card.querySelector('small');
+   if(small)small.innerHTML+='<br><span style="color:#4599ff">'+usersIcon()+' '+list.length+' mutual friends</span>';
+  });
+ });
+},1500);
+</script>
+<script>
+// Birthday Notification
+function cakeIcon(s){
+ s=s||20;
+ return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" style="vertical-align:-4px;stroke:#f5c542;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 21h16M5 21v-6h14v6M5 15c2 1.6 4-1.6 7 0s5-1.6 7 0"/><path d="M12 11V8M9 11V8M15 11V8"/><circle cx="12" cy="6" r="1"/><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/></svg>';
+}
+function birthdayInfo(u){
+ if(!u.birthday)return null;
+ let p=u.birthday.split('-');
+ if(p.length<3)return null;
+ let now=new Date();
+ let thisYear=new Date(now.getFullYear(),parseInt(p[1])-1,parseInt(p[2]));
+ let today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ let diff=Math.round((thisYear-today)/86400000);
+ if(diff<0)diff+=365;
+ return {days:diff,age:now.getFullYear()-parseInt(p[0])};
+}
+function checkBirthdays(){
+ if(!user||!Object.keys(allUsersData).length)return;
+ let todayKey=new Date().toISOString().slice(0,10);
+ let shown=JSON.parse(localStorage.getItem('cbd_birthday_shown')||'{}');
+ let list=myFriends().map(u=>({u:u,info:birthdayInfo(u)}))
+  .filter(x=>x.info&&x.info.days<=1)
+  .sort((a,b)=>a.info.days-b.info.days);
+ list.forEach(x=>{
+  let key=todayKey+'_'+x.u.mobile+'_'+x.info.days;
+  if(shown[key])return;
+  shown[key]=true;
+  let title=x.info.days===0?'আজ জন্মদিন':'আগামীকাল জন্মদিন';
+  let body=x.u.name+' এর '+(x.info.days===0?'আজ':'আগামীকাল')+
+   ' জন্মদিন, '+x.info.age+' বছর পূর্ণ হবে। শুভেচ্ছা পাঠাও।';
+  notify(title,body,()=>openUserProfile(x.u.mobile));
+ });
+ localStorage.setItem('cbd_birthday_shown',JSON.stringify(shown));
+ let box=document.getElementById('birthdayBox');
+ if(!box){
+  box=document.createElement('div');box.id='birthdayBox';
+  let feedEl=document.getElementById('feed');
+  if(feedEl)feedEl.parentNode.insertBefore(box,feedEl);
+ }
+ box.innerHTML=list.map(x=>`
+ <div class="card" style="border:1px solid #f5c542">
+  <div class="user">
+   <div class="avatar" style="cursor:pointer" onclick="openUserProfile('${esc(x.u.mobile)}')">${avatarHTML(x.u)}</div>
+   <div style="flex:1"><b>${esc(x.u.name)}</b>
+   <br><small style="color:#b0b3b8">${cakeIcon(15)} ${x.info.days===0?'আজ জন্মদিন':'আগামীকাল জন্মদিন'} • ${x.info.age} বছর</small></div>
+  </div>
+  <button class="btn" onclick="wishBirthday('${esc(x.u.mobile)}')">শুভেচ্ছা পাঠাও</button>
+ </div>`).join('');
+}
+function wishBirthday(mobile){
+ let u=allUsersData[userKey(mobile)];
+ if(!u)return;
+ let msg=prompt(u.name+' কে শুভেচ্ছা লেখো:','শুভ জন্মদিন '+u.name+'। অনেক অনেক শুভকামনা রইলো।');
+ if(!msg)return;
+ if(hasBadWord(msg)){checkBadWords(msg,'জন্মদিনের শুভেচ্ছা');return}
+ db.ref('chats/'+chatIdWith(mobile)+'/messages').push({
+  from:user.mobile,to:mobile,text:msg,type:'text',seen:false,time:Date.now()
+ });
+ alert('শুভেচ্ছা পাঠানো হয়ে গেছে');
+}
+setTimeout(checkBirthdays,3000);
+setInterval(checkBirthdays,60000);
+</script>
+<script>
+// Online Status
+function startPresence(){
+ if(!user)return;
+ let ref=db.ref('users/'+userKey(user.mobile));
+ ref.update({online:true,lastSeen:Date.now()});
+ ref.onDisconnect().update({online:false,lastSeen:Date.now()});
+ document.addEventListener('visibilitychange',()=>{
+  ref.update({online:!document.hidden,lastSeen:Date.now()});
+ });
+ setInterval(()=>{if(!document.hidden)ref.update({online:true,lastSeen:Date.now()})},60000);
+}
+setTimeout(startPresence,1500);
+function activeText(u){
+ if(!u)return'';
+ if(u.online)return'Active now';
+ if(!u.lastSeen)return'';
+ let m=Math.floor((Date.now()-u.lastSeen)/60000);
+ if(m<1)return'Active just now';
+ if(m<60)return'Active '+m+'m ago';
+ let h=Math.floor(m/60);
+ if(h<24)return'Active '+h+'h ago';
+ return'Active '+Math.floor(h/24)+'d ago';
+}
+function dotSVG(on){
+ return '<span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:'+(on?'#42b883':'#65676b')+';vertical-align:-1px"></span>';
+}
+setInterval(()=>{
+ if(currentChatMobile){
+  let u=allUsersData[userKey(currentChatMobile)];
+  let head=document.querySelector('#conversation small');
+  if(u&&head)head.innerHTML=dotSVG(u.online)+' '+activeText(u);
+ }
+ document.querySelectorAll('#friendChatList .user').forEach(row=>{
+  let nameEl=row.querySelector('b');if(!nameEl)return;
+  let u=Object.values(allUsersData).find(x=>x.name===nameEl.innerText.trim());
+  if(!u)return;
+  let small=row.querySelector('small');
+  if(small&&!u.note)small.innerHTML=dotSVG(u.online)+' '+activeText(u);
+  let dot=row.querySelector('span[style*="42b883"]');
+  if(dot)dot.style.background=u.online?'#42b883':'#65676b';
+ });
+},2000);
+</script>
+<script>
+// Story Viewers
+const oldShowStory=showStory;
+showStory=function(){
+ oldShowStory();
+ let st=allStories[currentStoryIndex];
+ if(!st)return;
+ if(st.mobile!==user.mobile){
+  db.ref('stories/'+st.id+'/viewers/'+userKey(user.mobile))
+   .set({name:user.name,mobile:user.mobile,time:Date.now()});
+ }
+ let old=document.getElementById('storyViewersBtn');
+ if(old)old.remove();
+ if(st.mobile===user.mobile){
+  let count=st.viewers?Object.keys(st.viewers).length:0;
+  let b=document.createElement('button');
+  b.id='storyViewersBtn';
+  b.innerHTML='<svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2;vertical-align:-4px"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> '+count+' জন দেখছে';
+  b.style.cssText='position:fixed;left:16px;bottom:26px;z-index:10001;background:rgba(0,0,0,.55);color:#fff;border:1px solid #555;border-radius:24px;padding:11px 18px;font-size:16px;cursor:pointer';
+  b.onclick=showStoryViewers;
+  document.body.appendChild(b);
+ }
+};
+function showStoryViewers(){
+ clearTimeout(storyTimer);
+ let st=allStories[currentStoryIndex];
+ if(!st)return;
+ let list=st.viewers?Object.values(st.viewers).sort((a,b)=>b.time-a.time):[];
+ alert(list.length?
+  'তোমার স্টোরি দেখছে ('+list.length+' জন):\n\n'+
+  list.map(v=>'• '+v.name+'  ('+new Date(v.time).toLocaleTimeString()+')').join('\n'):
+  'এখনো কেউ তোমার স্টোরি দেখে নাই');
+}
+const oldCloseStory=closeStory;
+closeStory=function(){
+ let b=document.getElementById('storyViewersBtn');
+ if(b)b.remove();
+ oldCloseStory();
+};
+</script>
+<script>
+// Poll Post
+function pollIcon(){
+ return '<svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#42b883;fill:none;stroke-width:2;stroke-linecap:round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>';
+}
+setInterval(()=>{
+ let box=document.querySelector('.whatsMind');
+ if(box&&!document.getElementById('pollBtn')){
+  let b=document.createElement('span');
+  b.id='pollBtn';b.innerHTML=pollIcon();
+  b.style.cssText='cursor:pointer;display:inline-flex;padding:6px';
+  b.onclick=createPoll;
+  box.appendChild(b);
+ }
+},1000);
+async function createPoll(){
+ let q=prompt('Poll এর প্রশ্ন লেখো:');
+ if(!q)return;
+ if(hasBadWord(q)){checkBadWords(q,'Poll');return}
+ let o1=prompt('প্রথম অপশন:');if(!o1)return;
+ let o2=prompt('দ্বিতীয় অপশন:');if(!o2)return;
+ let o3=prompt('তৃতীয় অপশন (না চাইলে খালি রাখো):','');
+ let options=[o1.trim(),o2.trim()];
+ if(o3&&o3.trim())options.push(o3.trim());
+ await db.ref('posts').push({
+  name:user.name,mobile:user.mobile,text:q,type:'poll',
+  pollOptions:options,privacy:'public',views:0,time:Date.now()
+ });
+ showPage('home');
+ alert('Poll পোস্ট হয়ে গেছে');
+}
+async function votePoll(postId,index){
+ await db.ref('posts/'+postId+'/pollVotes/'+userKey(user.mobile)).set(index);
+}
+setInterval(()=>{
+ document.querySelectorAll('.card.post').forEach(card=>{
+  if(card.dataset.pollDone)return;
+  let likeSpan=card.querySelector('.actions span');
+  if(!likeSpan)return;
+  let m=(likeSpan.getAttribute('onclick')||'').match(/'([^']+)'/);
+  if(!m)return;
+  let p=allPosts.find(x=>x.id===m[1]);
+  if(!p||p.type!=='poll'||!p.pollOptions)return;
+  card.dataset.pollDone='1';
+  let votes=p.pollVotes?Object.values(p.pollVotes):[];
+  let myVote=p.pollVotes?p.pollVotes[userKey(user.mobile)]:undefined;
+  let html='<div style="margin-top:12px">'+p.pollOptions.map((op,i)=>{
+   let count=votes.filter(v=>v===i).length;
+   let percent=votes.length?Math.round(count/votes.length*100):0;
+   return '<div onclick="votePoll(\''+p.id+'\','+i+')" style="position:relative;background:#3a3b3c;border:2px solid '+(myVote===i?'#1877F2':'transparent')+';border-radius:12px;padding:13px 15px;margin-bottom:8px;cursor:pointer;overflow:hidden">'
+    +'<div style="position:absolute;left:0;top:0;bottom:0;width:'+percent+'%;background:rgba(24,119,242,.35)"></div>'
+    +'<span style="position:relative;font-weight:bold">'+esc(op)+'</span>'
+    +'<span style="position:relative;float:right;color:#b0b3b8">'+percent+'% ('+count+')</span></div>';
+  }).join('')
+  +'<small style="color:#b0b3b8">মোট '+votes.length+'টা ভোট</small></div>';
+  let actions=card.querySelector('.actions');
+  actions.insertAdjacentHTML('beforebegin',html);
+ });
+},1200);
+</script>
+<script>
+// Notification Sound + Vibration
+let notifSoundReady=false;
+document.addEventListener('click',function unlockAudio(){
+  try{
+    let ctx=new (window.AudioContext||window.webkitAudioContext)();
+    ctx.resume().then(()=>{window._audioCtx=ctx;notifSoundReady=true;});
+  }catch(e){}
+  document.removeEventListener('click',unlockAudio);
+});
+
+function playNotifSound(){
+  if(!window._audioCtx)return;
+  let ctx=window._audioCtx;
+  let o=ctx.createOscillator();
+  let g=ctx.createGain();
+  o.connect(g);g.connect(ctx.destination);
+  o.type='sine';
+  o.frequency.setValueAtTime(880,ctx.currentTime);
+  o.frequency.setValueAtTime(1174,ctx.currentTime+0.12);
+  g.gain.setValueAtTime(0.15,ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.35);
+  o.start();o.stop(ctx.currentTime+0.35);
+}
+
+setTimeout(()=>{
+  if(!user)return;
+  let startTime=Date.now();
+  db.ref('notifications/'+userKey(user.mobile))
+    .limitToLast(1)
+    .on('child_added',snap=>{
+      let n=snap.val();
+      if(!n)return;
+      let t=n.time||n.timestamp||0;
+      if(t && t<startTime-3000)return;
+      if(Date.now()-startTime<2000)return;
+      playNotifSound();
+      if(navigator.vibrate)navigator.vibrate([120,60,120]);
+    });
+},2000);
+</script>
+<script>
+// Typing Indicator
+let typingTimeout=null;
+function setTyping(on){
+  if(!user||!currentChatMobile)return;
+  let ref=db.ref('typing/'+userKey(user.mobile));
+  if(on){
+    ref.set({to:currentChatMobile,name:user.name,time:Date.now()});
+    ref.onDisconnect().remove();
+  }else{
+    ref.remove();
+  }
+}
+setInterval(()=>{
+  document.querySelectorAll('#conversation input,#conversation textarea').forEach(inp=>{
+    if(inp.dataset.typingBound)return;
+    inp.dataset.typingBound='1';
+    inp.addEventListener('input',()=>{
+      setTyping(true);
+      clearTimeout(typingTimeout);
+      typingTimeout=setTimeout(()=>setTyping(false),2500);
+    });
+    inp.addEventListener('blur',()=>setTyping(false));
+  });
+},1000);
+
+let whoTyping=null;
+setTimeout(()=>{
+  if(!user)return;
+  db.ref('typing').on('value',snap=>{
+    whoTyping=null;
+    let data=snap.val()||{};
+    Object.values(data).forEach(t=>{
+      if(t.to===user.mobile && Date.now()-t.time<4000){
+        whoTyping=t;
+      }
+    });
+  });
+},2000);
+
+setInterval(()=>{
+  if(!whoTyping||!currentChatMobile)return;
+  if(whoTyping.to!==user.mobile)return;
+  let senderMobile=Object.keys(allUsersData).find(k=>{
+    let u=allUsersData[k];
+    return u && u.name===whoTyping.name;
+  });
+  let head=document.querySelector('#conversation small');
+  if(head && allUsersData[userKey(currentChatMobile)] &&
+     allUsersData[userKey(currentChatMobile)].name===whoTyping.name){
+    head.innerHTML='<span style="color:#42b883;font-weight:bold">'+whoTyping.name+' লিখছে...</span>';
+  }
+},700);
+</script>
+<script>
+// Pinned Chats
+function getPinned(){
+  try{return JSON.parse(localStorage.getItem('pinnedChats')||'[]')}catch(e){return[]}
+}
+function savePinned(list){
+  localStorage.setItem('pinnedChats',JSON.stringify(list));
+}
+function pinSVG(active){
+  return '<svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:'+(active?'#1877f2':'none')+';stroke:'+(active?'#1877f2':'#888')+';stroke-width:2"><path d="M12 17v5M9 3h6l1 7 3 3H5l3-3 1-7Z"/></svg>';
+}
+setInterval(()=>{
+  let list=document.getElementById('friendChatList');
+  if(!list)return;
+  let pinned=getPinned();
+  let rows=[...list.querySelectorAll('.user')];
+  rows.forEach(row=>{
+    let nameEl=row.querySelector('b');
+    if(!nameEl)return;
+    let name=nameEl.innerText.trim();
+    row.style.position='relative';
+    row.style.background=pinned.includes(name)?'rgba(24,119,242,.08)':'';
+    let btn=row.querySelector('.pinBtn');
+    if(!btn){
+      btn=document.createElement('button');
+      btn.className='pinBtn';
+      btn.style.cssText='position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;padding:6px;z-index:5';
+      btn.onclick=function(e){
+        e.stopPropagation();
+        let p=getPinned();
+        if(p.includes(name)){
+          p=p.filter(x=>x!==name);
+          alert(name+' এর চ্যাট Unpin করা হইছে');
+        }else{
+          if(p.length>=3){alert('সর্বোচ্চ ৩টা চ্যাট Pin করা যাবে');return;}
+          p.push(name);
+          alert(name+' এর চ্যাট Pin করা হইছে');
+        }
+        savePinned(p);
+      };
+      row.appendChild(btn);
+    }
+    btn.innerHTML=pinSVG(pinned.includes(name));
+  });
+  let sorted=[...rows].sort((a,b)=>{
+    let an=a.querySelector('b')?a.querySelector('b').innerText.trim():'';
+    let bn=b.querySelector('b')?b.querySelector('b').innerText.trim():'';
+    return (pinned.includes(bn)?1:0)-(pinned.includes(an)?1:0);
+  });
+  sorted.forEach(r=>list.appendChild(r));
+},2000);
+</script>
+<script>
+// Chat Message Search
+setInterval(()=>{
+  let conv=document.getElementById('conversation');
+  if(!conv||document.getElementById('chatSearchBtn'))return;
+  if(getComputedStyle(conv).display==='none')return;
+
+  let b=document.createElement('button');
+  b.id='chatSearchBtn';
+  b.innerHTML='<svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>';
+  b.style.cssText='position:fixed;top:14px;right:58px;z-index:9998;width:38px;height:38px;border:none;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;cursor:pointer';
+  b.onclick=searchInChat;
+  document.body.appendChild(b);
+},800);
+
+setInterval(()=>{
+  let conv=document.getElementById('conversation');
+  let b=document.getElementById('chatSearchBtn');
+  if(b&&(!conv||getComputedStyle(conv).display==='none'||!currentChatMobile)){
+    b.remove();
+  }
+},800);
+
+function searchInChat(){
+  let word=prompt('কোন শব্দটা খুঁজতে চাও?');
+  if(!word||!word.trim())return;
+  word=word.trim().toLowerCase();
+
+  document.querySelectorAll('.chatSearchHit').forEach(el=>{
+    el.classList.remove('chatSearchHit');
+    el.style.outline='';
+    el.style.boxShadow='';
+  });
+
+  let hits=[];
+  document.querySelectorAll('#conversation div').forEach(el=>{
+    if(el.children.length>3)return;
+    let text=(el.innerText||'').trim();
+    if(!text||text.length>500)return;
+    if(text.toLowerCase().includes(word)){
+      let childHit=[...el.children].some(c=>(c.innerText||'').toLowerCase().includes(word));
+      if(!childHit)hits.push(el);
+    }
+  });
+
+  if(!hits.length){
+    alert('এই চ্যাটে "'+word+'" পাওয়া যায় নাই');
+    return;
+  }
+
+  hits.forEach(el=>{
+    el.classList.add('chatSearchHit');
+    el.style.outline='2px solid #f5c33b';
+    el.style.boxShadow='0 0 0 4px rgba(245,195,59,.25)';
+    el.style.borderRadius='14px';
+  });
+
+  hits[hits.length-1].scrollIntoView({behavior:'smooth',block:'center'});
+  alert(hits.length+'টা মেসেজে "'+word+'" পাওয়া গেছে');
+}
+</script>
+<script>
+// Chat Wallpaper
+let chatWallpapers=JSON.parse(localStorage.getItem('chatWallpapers')||'{}');
+
+setInterval(()=>{
+  let conv=document.getElementById('conversation');
+  if(!conv||!currentChatMobile)return;
+  if(getComputedStyle(conv).display==='none')return;
+
+  let saved=chatWallpapers[currentChatMobile];
+  if(saved && conv.dataset.wallpaper!==saved){
+    conv.style.background=saved;
+    conv.dataset.wallpaper=saved;
+  }
+
+  if(document.getElementById('chatWallBtn'))return;
+  let b=document.createElement('button');
+  b.id='chatWallBtn';
+  b.innerHTML='<svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1" fill="#fff"/><circle cx="12" cy="7.5" r="1" fill="#fff"/><circle cx="15.5" cy="10" r="1" fill="#fff"/><path d="M12 21c-1.5 0-2-1-2-2s1-1.5 2.5-1.5H17a4 4 0 0 0 4-4"/></svg>';
+  b.style.cssText='position:fixed;top:14px;right:104px;z-index:9998;width:38px;height:38px;border:none;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;cursor:pointer';
+  b.onclick=changeChatWallpaper;
+  document.body.appendChild(b);
+},800);
+
+setInterval(()=>{
+  let conv=document.getElementById('conversation');
+  let b=document.getElementById('chatWallBtn');
+  if(b&&(!conv||getComputedStyle(conv).display==='none'||!currentChatMobile)){
+    b.remove();
+  }
+},800);
+
+function changeChatWallpaper(){
+  let choice=prompt(
+    'কোন রঙটা চাও? নম্বর লিখো:\n\n'+
+    '1. গাঢ় নীল\n'+
+    '2. গাঢ় সবুজ\n'+
+    '3. গাঢ় বেগুনি\n'+
+    '4. গাঢ় লাল\n'+
+    '5. কালো\n'+
+    '6. আগের রঙে ফিরে যাও\n\n'+
+    'অথবা নিজের রঙের কোড লিখো, যেমন: #123456'
+  );
+  if(!choice)return;
+  choice=choice.trim();
+
+  let colors={
+    '1':'linear-gradient(180deg,#0b1e3a,#123a6d)',
+    '2':'linear-gradient(180deg,#06281c,#0d4d33)',
+    '3':'linear-gradient(180deg,#24103d,#43206e)',
+    '4':'linear-gradient(180deg,#330d12,#5e1620)',
+    '5':'#000000'
+  };
+
+  let conv=document.getElementById('conversation');
+  if(choice==='6'){
+    delete chatWallpapers[currentChatMobile];
+    conv.style.background='';
+    conv.dataset.wallpaper='';
+  }else{
+    let color=colors[choice]||choice;
+    chatWallpapers[currentChatMobile]=color;
+    conv.style.background=color;
+    conv.dataset.wallpaper=color;
+  }
+  localStorage.setItem('chatWallpapers',JSON.stringify(chatWallpapers));
+}
+</script>
+<script>
+// Double Tap Message Reaction
+let msgReactions=JSON.parse(localStorage.getItem('msgReactions')||'{}');
+
+function reactionKey(text){
+  return currentChatMobile+'|'+text.trim().slice(0,120);
+}
+function heartSVG(){
+  return '<svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:#f02849"><path d="M12 21s-7.5-4.7-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4c.9-1.3 2.3-2.4 4.3-2.4 3.4 0 5.3 3.6 3.7 6.7C19.5 16.3 12 21 12 21Z" transform="scale(.92) translate(1,0)"/></svg>';
+}
+
+document.addEventListener('dblclick',e=>{
+  let conv=document.getElementById('conversation');
+  if(!conv||!currentChatMobile||!conv.contains(e.target))return;
+  let el=e.target.closest('div');
+  if(!el)return;
+  let text=(el.innerText||'').trim();
+  if(!text||text.length>500)return;
+
+  let key=reactionKey(text);
+  if(msgReactions[key]){
+    delete msgReactions[key];
+  }else{
+    msgReactions[key]=1;
+    let pop=document.createElement('div');
+    pop.innerHTML='<svg viewBox="0 0 24 24" style="width:70px;height:70px;fill:#f02849"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+    pop.style.cssText='position:fixed;left:'+(e.clientX-35)+'px;top:'+(e.clientY-35)+'px;z-index:10002;pointer-events:none;transition:all .6s ease;opacity:1;transform:scale(.6)';
+    document.body.appendChild(pop);
+    requestAnimationFrame(()=>{
+      pop.style.transform='scale(1.25) translateY(-28px)';
+      pop.style.opacity='0';
+    });
+    setTimeout(()=>pop.remove(),650);
+  }
+  localStorage.setItem('msgReactions',JSON.stringify(msgReactions));
+  renderMsgReactions();
+});
+
+function renderMsgReactions(){
+  if(!currentChatMobile)return;
+  document.querySelectorAll('#conversation div').forEach(el=>{
+    if(el.children.length>3)return;
+    let text=(el.innerText||'').trim().replace(/\s+/g,' ');
+    if(!text||text.length>500)return;
+    let clean=text;
+    let has=Object.keys(msgReactions).some(k=>{
+      return k.startsWith(currentChatMobile+'|') &&
+             clean.includes(k.split('|')[1].slice(0,40));
+    });
+    let badge=el.querySelector(':scope > .msgHeartBadge');
+    if(has&&!badge){
+      if(getComputedStyle(el).position==='static')el.style.position='relative';
+      badge=document.createElement('span');
+      badge.className='msgHeartBadge';
+      badge.innerHTML=heartSVG();
+      badge.style.cssText='position:absolute;right:-8px;bottom:-10px;background:#242526;border:1px solid #3a3b3c;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;z-index:5';
+      el.appendChild(badge);
+    }
+    if(!has&&badge)badge.remove();
+  });
+}
+setInterval(renderMsgReactions,1500);
 </script>
 </body>
 </html>
