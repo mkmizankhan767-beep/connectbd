@@ -5447,5 +5447,707 @@ function renderMsgReactions(){
 }
 setInterval(renderMsgReactions,1500);
 </script>
+<script>
+// Hide Post + Snooze Author
+let hiddenPosts=JSON.parse(localStorage.getItem('hiddenPosts')||'[]');
+let snoozedAuthors=JSON.parse(localStorage.getItem('snoozedAuthors')||'{}');
+
+function postKeyOf(el){
+  return (el.innerText||'').trim().slice(0,120);
+}
+function authorOf(el){
+  let b=el.querySelector('b,strong,h3,h4');
+  return b?b.innerText.trim():'';
+}
+function getAllPosts(){
+  let list=[...document.querySelectorAll('.post,.feed-post,.post-card,article')];
+  if(!list.length){
+    list=[...document.querySelectorAll('div')].filter(el=>{
+      let t=el.innerText||'';
+      return t.length>20 && t.length<2500 &&
+        (t.includes('Comment')||t.includes('কমেন্ট')) &&
+        (t.includes('Like')||t.includes('লাইক'));
+    });
+    list=list.filter(el=>!list.some(other=>other!==el&&el.contains(other)));
+  }
+  return list;
+}
+
+setInterval(()=>{
+  getAllPosts().forEach(post=>{
+    let key=postKeyOf(post);
+    let author=authorOf(post);
+    let snoozeUntil=snoozedAuthors[author]||0;
+
+    if(hiddenPosts.includes(key)||Date.now()<snoozeUntil){
+      post.style.display='none';
+      return;
+    }
+
+    if(post.querySelector('.hidePostBtn'))return;
+    if(getComputedStyle(post).position==='static')post.style.position='relative';
+
+    let b=document.createElement('button');
+    b.className='hidePostBtn';
+    b.innerHTML='<svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:#b0b3b8"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+    b.style.cssText='position:absolute;top:8px;right:46px;z-index:50;width:36px;height:36px;border:none;border-radius:50%;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer';
+    b.onclick=e=>{
+      e.stopPropagation();
+      let choice=prompt(
+        'কী করতে চাও? নম্বর লিখো:\n\n'+
+        '1. এই পোস্টটা Hide করো\n'+
+        '2. '+(author||'এই ব্যক্তি')+'-কে ৩০ দিন Snooze করো\n'+
+        '3. Snooze করা সবাইকে ফিরিয়ে আনো'
+      );
+      if(choice==='1'){
+        hiddenPosts.push(key);
+        localStorage.setItem('hiddenPosts',JSON.stringify(hiddenPosts));
+        post.style.display='none';
+        alert('পোস্টটা Hide করা হইছে');
+      }else if(choice==='2'&&author){
+        snoozedAuthors[author]=Date.now()+30*24*60*60*1000;
+        localStorage.setItem('snoozedAuthors',JSON.stringify(snoozedAuthors));
+        alert(author+'-কে ৩০ দিনের জন্য Snooze করা হইছে');
+      }else if(choice==='3'){
+        snoozedAuthors={};
+        hiddenPosts=[];
+        localStorage.setItem('snoozedAuthors','{}');
+        localStorage.setItem('hiddenPosts','[]');
+        location.reload();
+      }
+    };
+    post.appendChild(b);
+  });
+},1200);
+</script>
+<script>
+// Long Press Message: Copy / Forward
+let pressTimer=null;
+let pressTarget=null;
+
+function findBubble(el){
+  let cur=el;
+  while(cur && cur.id!=='conversation'){
+    let t=(cur.innerText||'').trim();
+    if(t && t.length<1000 && cur.children.length<=3 &&
+       !cur.querySelector('input,textarea,button')){
+      let parentText=cur.parentElement?(cur.parentElement.innerText||'').trim():'';
+      if(parentText.length>t.length+80)return cur;
+    }
+    cur=cur.parentElement;
+  }
+  return null;
+}
+
+function copyText(text){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(text);
+  }
+  let ta=document.createElement('textarea');
+  ta.value=text;
+  ta.style.cssText='position:fixed;opacity:0';
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  ta.remove();
+  return Promise.resolve();
+}
+
+document.addEventListener('touchstart',e=>{
+  if(!e.target.closest('#conversation'))return;
+  pressTarget=findBubble(e.target);
+  if(!pressTarget)return;
+  clearTimeout(pressTimer);
+  pressTimer=setTimeout(()=>{
+    let text=(pressTarget.innerText||'').trim()
+      .replace(/\n?\d{1,2}:\d{2}\s*(AM|PM)?$/i,'').trim();
+    if(!text)return;
+    if(navigator.vibrate)navigator.vibrate(60);
+
+    let choice=prompt(
+      '"'+text.slice(0,80)+(text.length>80?'...':'')+'"\n\n'+
+      'কী করতে চাও? নম্বর লিখো:\n\n'+
+      '1. Copy করো\n'+
+      '2. Forward করো (অন্য চ্যাটে Paste করতে হবে)'
+    );
+    if(choice==='1'){
+      copyText(text).then(()=>alert('মেসেজ Copy করা হইছে'));
+    }else if(choice==='2'){
+      copyText(text).then(()=>alert('Forward-এর জন্য Copy করা হইছে।\nএবার যাকে পাঠাতে চাও তার চ্যাটে গিয়ে Paste করে পাঠাও'));
+    }
+  },550);
+},{passive:true});
+
+document.addEventListener('touchend',()=>clearTimeout(pressTimer));
+document.addEventListener('touchmove',()=>clearTimeout(pressTimer),{passive:true});
+document.addEventListener('mousedown',e=>{
+  if(!e.target.closest('#conversation'))return;
+  pressTarget=findBubble(e.target);
+  if(!pressTarget)return;
+  clearTimeout(pressTimer);
+  pressTimer=setTimeout(()=>{
+    let text=(pressTarget.innerText||'').trim();
+    if(text)copyText(text).then(()=>alert('মেসেজ Copy করা হইছে'));
+  },550);
+});
+document.addEventListener('mouseup',()=>clearTimeout(pressTimer));
+</script>
+<script>
+// Profile Visitors
+function recordProfileVisit(target){
+  if(!user||!target)return;
+  let mobile=String(target.mobile||target).replace(/\D/g,'');
+  if(!mobile||mobile===String(user.mobile).replace(/\D/g,''))return;
+  let targetUser=Object.values(allUsersData||{}).find(u=>
+    String(u.mobile).replace(/\D/g,'')===mobile
+  );
+  if(!targetUser)return;
+  db.ref('profileVisitors/'+userKey(targetUser.mobile)+'/'+userKey(user.mobile))
+    .set({name:user.name,mobile:user.mobile,time:Date.now()});
+}
+
+['openProfile','showProfile','viewProfile','openUserProfile','goProfile','showUserProfile'].forEach(fn=>{
+  if(typeof window[fn]==='function'&&!window[fn]._visitorWrapped){
+    let original=window[fn];
+    window[fn]=function(){
+      try{recordProfileVisit(arguments[0]);}catch(e){}
+      return original.apply(this,arguments);
+    };
+    window[fn]._visitorWrapped=true;
+  }
+});
+
+setInterval(()=>{
+  if(document.getElementById('visitorsBtn'))return;
+  let b=document.createElement('button');
+  b.id='visitorsBtn';
+  b.innerHTML='<svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  b.style.cssText='position:fixed;left:14px;bottom:194px;z-index:9997;width:44px;height:44px;border:none;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.4)';
+  b.onclick=showProfileVisitors;
+  document.body.appendChild(b);
+},1000);
+
+function showProfileVisitors(){
+  if(!user)return;
+  db.ref('profileVisitors/'+userKey(user.mobile)).once('value',snap=>{
+    let data=snap.val()||{};
+    let list=Object.values(data).sort((a,b)=>b.time-a.time);
+    if(!list.length){
+      alert('এখনো কেউ তোমার প্রোফাইল দেখে নাই');
+      return;
+    }
+    alert(
+      'তোমার প্রোফাইল দেখছে ('+list.length+' জন):\n\n'+
+      list.map(v=>'• '+v.name+'  ('+new Date(v.time).toLocaleString()+')').join('\n')
+    );
+  });
+}
+</script>
+<script>
+// Active Friends List
+setInterval(()=>{
+  let onlineCount=Object.values(allUsersData||{})
+    .filter(u=>u&&u.online&&(!user||u.mobile!==user.mobile)).length;
+
+  let b=document.getElementById('activeFriendsBtn');
+  if(!b){
+    b=document.createElement('button');
+    b.id='activeFriendsBtn';
+    b.style.cssText='position:fixed;left:14px;bottom:248px;z-index:9997;width:44px;height:44px;border:none;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.4)';
+    b.onclick=showActiveFriends;
+    document.body.appendChild(b);
+  }
+  b.innerHTML=
+    '<span style="position:relative;display:block;width:14px;height:14px;border-radius:50%;background:#42b883;border:2px solid #fff"></span>'+
+    (onlineCount?'<span style="position:absolute;top:-4px;right:-4px;background:#e41e3f;color:#fff;font-size:11px;font-weight:bold;min-width:19px;height:19px;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0 4px">'+onlineCount+'</span>':'');
+},1500);
+
+function showActiveFriends(){
+  let all=Object.values(allUsersData||{})
+    .filter(u=>u&&(!user||u.mobile!==user.mobile));
+  let online=all.filter(u=>u.online);
+  let offline=all.filter(u=>!u.online&&u.lastSeen)
+    .sort((a,b)=>b.lastSeen-a.lastSeen).slice(0,10);
+
+  let msg='';
+  if(online.length){
+    msg+='এখন অনলাইনে আছে ('+online.length+' জন):\n'+
+      online.map(u=>'• '+u.name).join('\n');
+  }else{
+    msg+='এখন কেউ অনলাইনে নাই';
+  }
+  if(offline.length){
+    msg+='\n\nসবশেষ Active ছিল:\n'+
+      offline.map(u=>'• '+u.name+'  ('+(typeof activeText==='function'?activeText(u):'')+')').join('\n');
+  }
+  alert(msg);
+}
+</script>
+<script>
+// Data Saver Mode
+let dataSaverOn=localStorage.getItem('dataSaverOn')==='1';
+
+setInterval(()=>{
+  let b=document.getElementById('dataSaverBtn');
+  if(!b){
+    b=document.createElement('button');
+    b.id='dataSaverBtn';
+    b.style.cssText='position:fixed;left:14px;bottom:302px;z-index:9997;width:44px;height:44px;border:none;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.4)';
+    b.onclick=()=>{
+      dataSaverOn=!dataSaverOn;
+      localStorage.setItem('dataSaverOn',dataSaverOn?'1':'0');
+      if(!dataSaverOn){
+        document.querySelectorAll('[data-data-saver]').forEach(el=>{
+          el.style.filter='';
+          delete el.dataset.dataSaver;
+          delete el.dataset.revealed;
+        });
+      }
+      alert(dataSaverOn?'Data Saver চালু হইছে':'Data Saver বন্ধ হইছে');
+    };
+    document.body.appendChild(b);
+  }
+  b.style.background=dataSaverOn?'#1a7f4b':'rgba(0,0,0,.55)';
+  b.innerHTML='<svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round"><path d="M12 3c3 4.5 6 7.8 6 11a6 6 0 0 1-12 0c0-3.2 3-6.5 6-11Z"/></svg>';
+
+  if(!dataSaverOn)return;
+  document.querySelectorAll('img,video').forEach(el=>{
+    if(el.dataset.revealed)return;
+    let r=el.getBoundingClientRect();
+    if(r.width<90||r.height<90)return;
+    el.dataset.dataSaver='1';
+    el.style.filter='blur(14px)';
+    el.style.cursor='pointer';
+  });
+},1000);
+
+document.addEventListener('click',e=>{
+  let el=e.target.closest('[data-data-saver]');
+  if(!el||!dataSaverOn)return;
+  e.stopPropagation();
+  e.preventDefault();
+  el.dataset.revealed='1';
+  el.style.filter='';
+  delete el.dataset.dataSaver;
+},true);
+</script>
+<script>
+// Font Size / Display Zoom
+let displayZoom=parseInt(localStorage.getItem('displayZoom')||'100');
+document.documentElement.style.zoom=displayZoom+'%';
+
+setInterval(()=>{
+  if(document.getElementById('fontSizeBtn'))return;
+  let b=document.createElement('button');
+  b.id='fontSizeBtn';
+  b.innerHTML='<span style="color:#fff;font-weight:bold;font-size:15px">A</span><span style="color:#fff;font-weight:bold;font-size:21px">A</span>';
+  b.style.cssText='position:fixed;left:14px;bottom:356px;z-index:9997;width:44px;height:44px;border:none;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.4)';
+  b.onclick=changeFontSize;
+  document.body.appendChild(b);
+},1000);
+
+function changeFontSize(){
+  let choice=prompt(
+    'লেখার সাইজ কেমন চাও? নম্বর লিখো:\n\n'+
+    '1. ছোট (90%)\n'+
+    '2. স্বাভাবিক (100%)\n'+
+    '3. বড় (110%)\n'+
+    '4. অনেক বড় (125%)\n\n'+
+    'এখন আছে: '+displayZoom+'%'
+  );
+  let sizes={'1':90,'2':100,'3':110,'4':125};
+  if(!sizes[choice])return;
+  displayZoom=sizes[choice];
+  localStorage.setItem('displayZoom',displayZoom);
+  document.documentElement.style.zoom=displayZoom+'%';
+  alert('লেখার সাইজ '+displayZoom+'% করা হইছে');
+}
+</script>
+<script>
+// Profile QR Code
+setInterval(()=>{
+  if(document.getElementById('qrBtn'))return;
+  let b=document.createElement('button');
+  b.id='qrBtn';
+  b.innerHTML='<svg viewBox="0 0 24 24" style="width:22px;height:22px;fill:#fff"><path d="M3 3h8v8H3V3Zm2 2v4h4V5H5Zm8-2h8v8h-8V3Zm2 2v4h4V5h-4ZM3 13h8v8H3v-8Zm2 2v4h4v-4H5Zm13-2h3v3h-3v-3Zm-5 5h3v3h-3v-3Zm5 0h3v3h-3v-3Zm-5-5h3v3h-3v-3Z"/></svg>';
+  b.style.cssText='position:fixed;left:14px;bottom:410px;z-index:9997;width:44px;height:44px;border:none;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.4)';
+  b.onclick=showMyQR;
+  document.body.appendChild(b);
+},1000);
+
+function showMyQR(){
+  if(!user){alert('আগে লগইন করো');return;}
+  let old=document.getElementById('qrOverlay');
+  if(old)old.remove();
+
+  let data='Name: '+user.name+'\nMobile: '+user.mobile;
+  let qrUrl='https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=12&data='+encodeURIComponent(data);
+
+  let ov=document.createElement('div');
+  ov.id='qrOverlay';
+  ov.style.cssText='position:fixed;inset:0;z-index:10002;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;box-sizing:border-box';
+  ov.innerHTML=
+    '<div style="background:#fff;border-radius:20px;padding:22px;text-align:center;max-width:320px;width:100%;box-sizing:border-box">'+
+      '<div style="font-size:21px;font-weight:bold;color:#111">'+user.name+'</div>'+
+      '<div style="font-size:15px;color:#555;margin:4px 0 16px">'+user.mobile+'</div>'+
+      '<img src="'+qrUrl+'" style="width:240px;height:240px;max-width:100%">'+
+      '<div style="font-size:14px;color:#555;margin-top:14px">অন্য ফোনের ক্যামেরা দিয়ে স্ক্যান করলেই আমার নাম আর নম্বর পেয়ে যাবে</div>'+
+    '</div>'+
+    '<button id="qrCopyBtn" style="margin-top:18px;background:#1877f2;color:#fff;border:none;border-radius:24px;padding:13px 28px;font-size:16px;font-weight:bold;cursor:pointer">নম্বর Copy করো</button>'+
+    '<button id="qrCloseBtn" style="margin-top:12px;background:transparent;color:#fff;border:1px solid #666;border-radius:24px;padding:11px 28px;font-size:15px;cursor:pointer">বন্ধ করো</button>';
+  document.body.appendChild(ov);
+
+  document.getElementById('qrCloseBtn').onclick=()=>ov.remove();
+  ov.onclick=e=>{if(e.target===ov)ov.remove();};
+  document.getElementById('qrCopyBtn').onclick=()=>{
+    if(navigator.clipboard)navigator.clipboard.writeText(user.mobile);
+    alert('নম্বর Copy করা হইছে: '+user.mobile);
+  };
+}
+</script>
+<script>
+// Tools Menu: সব ফ্লোটিং বাটন একসাথে
+let toolsMenuOpen=false;
+
+function getToolButtons(){
+  return [...document.querySelectorAll('button')].filter(b=>{
+    if(b.id==='toolsMenuBtn')return false;
+    let s=b.style;
+    return s.position==='fixed' && s.left==='14px' &&
+      parseInt(s.bottom)>=80;
+  });
+}
+
+setInterval(()=>{
+  if(!document.getElementById('toolsMenuBtn')){
+    let b=document.createElement('button');
+    b.id='toolsMenuBtn';
+    b.innerHTML='<svg viewBox="0 0 24 24" style="width:22px;height:22px;fill:#fff"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>';
+    b.style.cssText='position:fixed;left:14px;bottom:32px;z-index:10002;width:48px;height:48px;border:none;border-radius:50%;background:#1877f2;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.45)';
+    b.onclick=()=>{
+      toolsMenuOpen=!toolsMenuOpen;
+      b.style.background=toolsMenuOpen?'#e41e3f':'#1877f2';
+      b.innerHTML=toolsMenuOpen
+        ?'<svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+        :'<svg viewBox="0 0 24 24" style="width:22px;height:22px;fill:#fff"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>';
+    };
+    document.body.appendChild(b);
+  }
+
+  getToolButtons().forEach(b=>{
+    b.style.display=toolsMenuOpen?'flex':'none';
+  });
+},700);
+</script>
+<script>
+// Upcoming Birthdays
+function parseBirthday(value){
+  if(!value)return null;
+  let s=String(value).trim();
+  let m=s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if(m)return{month:+m[2],day:+m[3]};
+  m=s.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+  if(m)return{month:+m[2],day:+m[1]};
+  let d=new Date(s);
+  if(!isNaN(d))return{month:d.getMonth()+1,day:d.getDate()};
+  return null;
+}
+function daysUntilBirthday(b){
+  let now=new Date();
+  let today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  let next=new Date(now.getFullYear(),b.month-1,b.day);
+  if(next<today)next=new Date(now.getFullYear()+1,b.month-1,b.day);
+  return Math.round((next-today)/86400000);
+}
+function getUpcomingBirthdays(){
+  return Object.values(allUsersData||{})
+    .map(u=>{
+      let b=parseBirthday(u.birthday||u.dob||u.birthDate||u.dateOfBirth);
+      return b?{name:u.name,days:daysUntilBirthday(b),month:b.month,day:b.day}:null;
+    })
+    .filter(Boolean)
+    .sort((a,b)=>a.days-b.days);
+}
+
+setInterval(()=>{
+  let soon=getUpcomingBirthdays().filter(x=>x.days<=7).length;
+  let b=document.getElementById('birthdayBtn');
+  if(!b){
+    b=document.createElement('button');
+    b.id='birthdayBtn';
+    b.style.cssText='position:fixed;left:14px;bottom:464px;z-index:9997;width:44px;height:44px;border:none;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.4)';
+    b.onclick=showUpcomingBirthdays;
+    document.body.appendChild(b);
+  }
+  b.innerHTML=
+    '<svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'+
+    (soon?'<span style="position:absolute;top:-4px;right:-4px;background:#e41e3f;color:#fff;font-size:11px;font-weight:bold;min-width:19px;height:19px;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0 4px">'+soon+'</span>':'');
+},1500);
+
+function showUpcomingBirthdays(){
+  let list=getUpcomingBirthdays();
+  if(!list.length){
+    alert('কারো জন্মদিনের তথ্য পাওয়া যায় নাই');
+    return;
+  }
+  alert(
+    'আসন্ন জন্মদিন:\n\n'+
+    list.slice(0,15).map(x=>{
+      let when=x.days===0?'আজকেই':x.days===1?'আগামীকাল':x.days+' দিন পর';
+      return '• '+x.name+'  ('+x.day+'/'+x.month+')  -  '+when;
+    }).join('\n')
+  );
+}
+</script>
+<script>
+// Tools Menu Grid Layout
+setInterval(()=>{
+  let buttons=[...document.querySelectorAll('button')].filter(b=>{
+    if(b.id==='toolsMenuBtn')return false;
+    let s=b.style;
+    return s.position==='fixed' &&
+      (s.left==='14px'||s.left==='68px') &&
+      parseInt(s.bottom)>=80;
+  });
+
+  buttons.forEach(b=>{
+    if(!b.dataset.origBottom)b.dataset.origBottom=parseInt(b.style.bottom);
+  });
+  buttons.sort((a,b)=>a.dataset.origBottom-b.dataset.origBottom);
+
+  buttons.forEach((b,i)=>{
+    let col=i%2;
+    let row=Math.floor(i/2);
+    b.style.left=col===0?'14px':'68px';
+    b.style.bottom=(92+row*54)+'px';
+    b.style.transition='all .25s ease';
+  });
+},700);
+</script>
+<script>
+// Backup My Settings
+setInterval(()=>{
+  if(document.getElementById('backupBtn'))return;
+  let b=document.createElement('button');
+  b.id='backupBtn';
+  b.innerHTML='<svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
+  b.style.cssText='position:fixed;left:14px;bottom:518px;z-index:9997;width:44px;height:44px;border:none;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.4)';
+  b.onclick=downloadBackup;
+  document.body.appendChild(b);
+},1000);
+
+function downloadBackup(){
+  let data={
+    app:'My Facebook Clone',
+    exportedAt:new Date().toISOString(),
+    user:user?{name:user.name,mobile:user.mobile}:null,
+    settings:{}
+  };
+  for(let i=0;i<localStorage.length;i++){
+    let key=localStorage.key(i);
+    data.settings[key]=localStorage.getItem(key);
+  }
+  let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  let a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='my-app-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  alert('Backup ডাউনলোড হইছে। ফাইলটা যত্নে রেখে দাও');
+}
+</script>
+<script>
+// Restore Backup
+setInterval(()=>{
+  if(document.getElementById('restoreBtn'))return;
+  let b=document.createElement('button');
+  b.id='restoreBtn';
+  b.innerHTML='<svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
+  b.style.cssText='position:fixed;left:14px;bottom:572px;z-index:9997;width:44px;height:44px;border:none;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.4)';
+  b.onclick=restoreBackup;
+  document.body.appendChild(b);
+},1000);
+
+function restoreBackup(){
+  let input=document.createElement('input');
+  input.type='file';
+  input.accept='.json,application/json';
+  input.onchange=()=>{
+    let file=input.files[0];
+    if(!file)return;
+    let reader=new FileReader();
+    reader.onload=()=>{
+      try{
+        let backup=JSON.parse(reader.result);
+        if(!backup.data||typeof backup.data!=='object'){
+          alert('এই ফাইলটা সঠিক Backup ফাইল না');
+          return;
+        }
+        let keys=Object.keys(backup.data);
+        if(!confirm(
+          'Backup-এর তারিখ: '+(backup.date||'জানা নাই')+'\n'+
+          'মোট '+keys.length+'টা সেটিংস ফিরিয়ে আনা হবে।\n\n'+
+          'এখনকার সেটিংস বদলে যাবে। রাজি আছো?'
+        ))return;
+
+        keys.forEach(k=>{
+          localStorage.setItem(k,backup.data[k]);
+        });
+        alert('Restore হয়ে গেছে। অ্যাপটা আবার চালু হচ্ছে...');
+        location.reload();
+      }catch(e){
+        alert('ফাইলটা পড়া যায় নাই। সঠিক Backup ফাইল বেছে নাও');
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+</script>
+<script>
+// Storage Usage + Cleanup
+setInterval(()=>{
+  if(document.getElementById('storageBtn'))return;
+  let b=document.createElement('button');
+  b.id='storageBtn';
+  b.innerHTML='<svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>';
+  b.style.cssText='position:fixed;left:14px;bottom:626px;z-index:9997;width:44px;height:44px;border:none;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.4)';
+  b.onclick=showStorageInfo;
+  document.body.appendChild(b);
+},1000);
+
+function storageItems(){
+  let items=[];
+  for(let i=0;i<localStorage.length;i++){
+    let key=localStorage.key(i);
+    let value=localStorage.getItem(key)||'';
+    items.push({key:key,bytes:(key.length+value.length)*2});
+  }
+  return items.sort((a,b)=>b.bytes-a.bytes);
+}
+function formatSize(bytes){
+  if(bytes<1024)return bytes+' B';
+  if(bytes<1024*1024)return (bytes/1024).toFixed(1)+' KB';
+  return (bytes/1024/1024).toFixed(2)+' MB';
+}
+
+function showStorageInfo(){
+  let items=storageItems();
+  let total=items.reduce((sum,x)=>sum+x.bytes,0);
+  let choice=prompt(
+    'মোট জায়গা নিচ্ছে: '+formatSize(total)+'\n\n'+
+    items.slice(0,10).map(x=>'• '+x.key+'  ('+formatSize(x.bytes)+')').join('\n')+
+    '\n\nকী করতে চাও? নম্বর লিখো:\n'+
+    '1. শুধু দেখলাম, বন্ধ করো\n'+
+    '2. Hide/Snooze-এর পুরোনো ডাটা পরিষ্কার করো\n'+
+    '3. সব টুলসের ডাটা মুছে ফেলো (লক আর লগইন থাকবে)'
+  );
+
+  if(choice==='2'){
+    ['hiddenPosts','snoozedAuthors'].forEach(k=>localStorage.removeItem(k));
+    alert('পরিষ্কার করা হইছে। পেজটা রিফ্রেশ দিলে Hide করা পোস্ট ফিরে আসবে');
+  }else if(choice==='3'){
+    if(!confirm('সত্যিই সব টুলসের ডাটা মুছতে চাও?\nSaved পোস্ট, পিন করা চ্যাট, Wallpaper, সব যাবে'))return;
+    let keep=['appLockPinHash','displayZoom'];
+    storageItems().forEach(x=>{
+      let k=x.key.toLowerCase();
+      if(keep.includes(x.key))return;
+      if(k.includes('user')||k.includes('login')||k.includes('auth')||k.includes('session'))return;
+      localStorage.removeItem(x.key);
+    });
+    alert('পরিষ্কার করা হইছে');
+    location.reload();
+  }
+}
+</script>
+<script>
+// Online / Offline Banner
+function showNetBanner(text,color,autoHide){
+  let bar=document.getElementById('netBanner');
+  if(!bar){
+    bar=document.createElement('div');
+    bar.id='netBanner';
+    bar.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:10003;color:#fff;font-size:14px;font-weight:bold;padding:10px 18px;border-radius:24px;box-shadow:0 3px 12px rgba(0,0,0,.4);display:flex;align-items:center;gap:8px;white-space:nowrap;transition:all .3s ease';
+    document.body.appendChild(bar);
+  }
+  bar.style.background=color;
+  bar.innerHTML=
+    '<svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round"><path d="M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1" fill="#fff"/></svg>'+
+    text;
+  bar.style.opacity='1';
+  bar.style.top='12px';
+  clearTimeout(bar._hideTimer);
+  if(autoHide){
+    bar._hideTimer=setTimeout(()=>{
+      bar.style.opacity='0';
+      bar.style.top='-50px';
+    },3000);
+  }
+}
+
+window.addEventListener('offline',()=>{
+  showNetBanner('ইন্টারনেট সংযোগ নাই','#e41e3f',false);
+});
+window.addEventListener('online',()=>{
+  showNetBanner('ইন্টারনেট ফিরে আসছে','#1a7f4b',true);
+});
+
+setInterval(()=>{
+  if(!navigator.onLine){
+    showNetBanner('ইন্টারনেট সংযোগ নাই','#e41e3f',false);
+  }
+  let conn=navigator.connection;
+  if(conn&&navigator.onLine&&(conn.effectiveType==='2g'||conn.effectiveType==='slow-2g')){
+    showNetBanner('ইন্টারনেট খুব ধীর','#b7791f',true);
+  }
+},8000);
+
+if(!navigator.onLine){
+  showNetBanner('ইন্টারনেট সংযোগ নাই','#e41e3f',false);
+}
+</script>
+<script>
+// Low Battery Warning
+let batteryWarned=false;
+let batteryFullNotified=false;
+
+function batteryBanner(text,color){
+  if(typeof showNetBanner==='function'){
+    showNetBanner(text,color,true);
+  }
+}
+
+if(navigator.getBattery){
+  navigator.getBattery().then(battery=>{
+    function checkBattery(){
+      let level=Math.round(battery.level*100);
+
+      if(level<=20&&!battery.charging&&!batteryWarned){
+        batteryWarned=true;
+        batteryBanner('ব্যাটারি মাত্র '+level+'%, চার্জে দাও','#e41e3f');
+        try{
+          if(typeof dataSaverOn!=='undefined'&&!dataSaverOn){
+            dataSaverOn=true;
+            localStorage.setItem('dataSaverOn','1');
+            setTimeout(()=>batteryBanner('ব্যাটারি বাঁচাতে Data Saver চালু হইছে','#b7791f'),3500);
+          }
+        }catch(e){}
+      }
+      if(level>25)batteryWarned=false;
+
+      if(level>=100&&battery.charging&&!batteryFullNotified){
+        batteryFullNotified=true;
+        batteryBanner('ব্যাটারি ফুল চার্জ হইছে','#1a7f4b');
+      }
+      if(level<95)batteryFullNotified=false;
+    }
+    battery.addEventListener('levelchange',checkBattery);
+    battery.addEventListener('chargingchange',checkBattery);
+    checkBattery();
+  }).catch(()=>{});
+}
+</script>
 </body>
 </html>
