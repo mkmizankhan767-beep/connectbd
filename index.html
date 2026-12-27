@@ -6434,5 +6434,25 @@ setInterval(()=>{
   });
 },800);
 </script>
+<script>
+// Fix Spring / Sideways Wobble
+localStorage.removeItem('fontZoom');
+document.body.style.zoom='100%';
+
+let vp=document.querySelector('meta[name="viewport"]');
+if(!vp){
+  vp=document.createElement('meta');
+  vp.name='viewport';
+  document.head.appendChild(vp);
+}
+vp.content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no';
+
+let fixStyle=document.createElement('style');
+fixStyle.textContent=
+  'html,body{overflow-x:hidden!important;max-width:100vw!important;'+
+  'overscroll-behavior-x:none!important;position:relative}'+
+  'body{touch-action:pan-y}';
+document.head.appendChild(fixStyle);
+</script>
 </body>
 </html>
