@@ -6664,5 +6664,269 @@ setInterval(()=>{
   wallpaperBtn.style.zIndex='10005';
 },250);
 </script>
+ <script>
+// Secret Chat + Scheduled Message + Backup/Restore
+function getPIN(){
+  let p=localStorage.getItem('secretPIN');
+  if(!p){
+    p=prompt('গোপন চ্যাটের জন্য ৪ সংখ্যার PIN বসাও:');
+    if(p&&p.length>=4){localStorage.setItem('secretPIN',btoa(p));alert('PIN সেভ হইছে');}
+    else return null;
+  }
+  return p;
+}
+function checkPIN(){
+  let saved=localStorage.getItem('secretPIN');
+  if(!saved)return !!getPIN();
+  let p=prompt('PIN দাও:');
+  if(p&&btoa(p)===saved)return true;
+  alert('ভুল PIN');
+  return false;
+}
+function hiddenChats(){
+  try{return JSON.parse(localStorage.getItem('hiddenChats')||'[]');}catch(e){return[];}
+}
+function saveHidden(list){localStorage.setItem('hiddenChats',JSON.stringify(list));}
+let showHidden=false;
+
+function currentChatName(){
+  let els=[...document.querySelectorAll('div,span,b,strong')].filter(el=>{
+    let r=el.getBoundingClientRect();
+    return el.children.length===0&&r.top>55&&r.top<140&&r.left<innerWidth*0.7&&
+           el.textContent.trim().length>=2&&el.textContent.trim().length<=40&&
+           !['Active now','Active','Online'].some(t=>el.textContent.includes(t));
+  });
+  return els.length?els[0].textContent.trim():null;
+}
+function chatInput2(){
+  return [...document.querySelectorAll('input,textarea')].find(el=>{
+    let p=(el.placeholder||'').toLowerCase();
+    return el.offsetParent!==null&&(p==='aa'||p.includes('message'));
+  })||null;
+}
+
+// গোপন চ্যাট লিস্ট থেকে হাইড
+setInterval(()=>{
+  if(showHidden)return;
+  let list=hiddenChats();
+  if(!list.length)return;
+  document.querySelectorAll('div,span').forEach(el=>{
+    if(el.children.length===0&&list.includes(el.textContent.trim())){
+      let row=el;
+      for(let i=0;i<6&&row;i++){
+        let r=row.getBoundingClientRect();
+        if(r.width>=innerWidth*0.9&&r.height>=48&&r.height<=110){
+          row.style.display='none';break;
+        }
+        row=row.parentElement;
+      }
+    }
+  });
+},700);
+
+// সময়মতো মেসেজ পাঠানো
+function sendNow(text){
+  let input=chatInput2();
+  if(!input)return false;
+  let setter=Object.getOwnPropertyDescriptor(
+    input.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value'
+  ).set;
+  setter.call(input,text);
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+  setTimeout(()=>{
+    let ir=input.getBoundingClientRect();
+    let btns=[...document.querySelectorAll('button,div')].filter(el=>{
+      let r=el.getBoundingClientRect();
+      return el.querySelector('svg')&&r.left>ir.right-10&&
+             Math.abs(r.top-ir.top)<30&&r.width>=28&&r.width<=60;
+    });
+    if(btns.length)btns[btns.length-1].click();
+  },600);
+  return true;
+}
+setInterval(()=>{
+  let jobs=[];
+  try{jobs=JSON.parse(localStorage.getItem('scheduledMsgs')||'[]');}catch(e){}
+  if(!jobs.length)return;
+  let now=Date.now(),remaining=[];
+  jobs.forEach(job=>{
+    if(job.time<=now){
+      if(currentChatName()===job.chat&&sendNow(job.text)){
+        if(navigator.vibrate)navigator.vibrate(100);
+      }else{
+        remaining.push(job);
+        if(!job.notified){
+          job.notified=true;
+          alert('⏰ '+job.chat+' কে পাঠানোর সময় হইছে। ওই চ্যাটে ঢুকলেই মেসেজটা নিজে নিজে যাবে।');
+        }
+      }
+    }else remaining.push(job);
+  });
+  localStorage.setItem('scheduledMsgs',JSON.stringify(remaining));
+},5000);
+
+let menuBtn=document.createElement('button');
+menuBtn.textContent='🛠️';
+menuBtn.style.cssText='position:fixed;left:12px;bottom:82px;z-index:10006;width:44px;height:44px;border:none;border-radius:50%;background:#242526;font-size:20px;box-shadow:0 2px 10px rgba(0,0,0,.5);cursor:pointer';
+document.body.appendChild(menuBtn);
+
+menuBtn.onclick=()=>{
+  let choice=prompt(
+    'কোনটা করবা? নম্বর লেখো:\n'+
+    '1 = এই চ্যাটটা গোপন করো\n'+
+    '2 = গোপন চ্যাট দেখাও / ফেরত আনো\n'+
+    '3 = সময় ঠিক করে মেসেজ পাঠাও\n'+
+    '4 = ব্যাকআপ নাও\n'+
+    '5 = ব্যাকআপ ফেরত আনো\n'+
+    '6 = PIN বদলাও'
+  );
+  if(!choice)return;
+
+  if(choice==='1'){
+    let name=currentChatName();
+    if(!name){alert('আগে যার চ্যাট গোপন করবা, তার চ্যাটে ঢোকো');return;}
+    if(!checkPIN())return;
+    let list=hiddenChats();
+    if(!list.includes(name))list.push(name);
+    saveHidden(list);
+    alert(name+' এর চ্যাট গোপন হইছে। চ্যাট লিস্টে আর দেখা যাবে না।');
+  }
+  else if(choice==='2'){
+    if(!checkPIN())return;
+    let list=hiddenChats();
+    if(!list.length){alert('কোনো গোপন চ্যাট নাই');return;}
+    showHidden=true;
+    alert('গোপন চ্যাটগুলা এখন দেখা যাবে:\n'+list.join('\n')+'\n\nঅ্যাপ আবার খুললে আবার হাইড হয়ে যাবে।');
+    let back=prompt('কাউকে ফেরত আনতে চাইলে তার নাম হুবহু লেখো, না চাইলে খালি রাখো:');
+    if(back){
+      saveHidden(list.filter(n=>n!==back.trim()));
+      alert(back+' ফেরত আনা হইছে');
+    }
+  }
+  else if(choice==='3'){
+    let name=currentChatName();
+    if(!name||!chatInput2()){alert('আগে যাকে পাঠাবা তার চ্যাটে ঢোকো');return;}
+    let text=prompt(name+' কে কী মেসেজ পাঠাবা?');
+    if(!text)return;
+    let mins=prompt('কত মিনিট পরে পাঠাবা? (যেমন 30)');
+    mins=parseFloat(mins);
+    if(!mins||mins<=0){alert('ঠিকমতো মিনিট লেখো');return;}
+    let jobs=[];
+    try{jobs=JSON.parse(localStorage.getItem('scheduledMsgs')||'[]');}catch(e){}
+    jobs.push({chat:name,text:text,time:Date.now()+mins*60000});
+    localStorage.setItem('scheduledMsgs',JSON.stringify(jobs));
+    alert('ঠিক আছে, '+mins+' মিনিট পরে '+name+' কে পাঠানো হবে। ওই সময় অ্যাপ খোলা রাখবা।');
+  }
+  else if(choice==='4'){
+    let data={};
+    for(let i=0;i<localStorage.length;i++){
+      let k=localStorage.key(i);
+      data[k]=localStorage.getItem(k);
+    }
+    let json=JSON.stringify(data);
+    if(navigator.clipboard)navigator.clipboard.writeText(json);
+    let a=document.createElement('a');
+    a.href='data:application/json;charset=utf-8,'+encodeURIComponent(json);
+    a.download='connectbd-backup.json';
+    a.click();
+    alert('ব্যাকআপ ফাইল ডাউনলোড হইছে, আর কপিও হইছে। ফাইলটা যত্নে রাখো।');
+  }
+  else if(choice==='5'){
+    let input=document.createElement('input');
+    input.type='file';
+    input.accept='.json,application/json';
+    input.onchange=()=>{
+      let file=input.files[0];
+      if(!file)return;
+      let reader=new FileReader();
+      reader.onload=()=>{
+        try{
+          let data=JSON.parse(reader.result);
+          Object.keys(data).forEach(k=>localStorage.setItem(k,data[k]));
+          alert('ব্যাকআপ ফেরত আনা হইছে, অ্যাপ আবার চালু হচ্ছে');
+          location.reload();
+        }catch(e){alert('এই ফাইলটা ঠিক ব্যাকআপ ফাইল না');}
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  }
+  else if(choice==='6'){
+    if(!checkPIN())return;
+    let p=prompt('নতুন PIN লেখো (কমপক্ষে ৪ সংখ্যা):');
+    if(p&&p.length>=4){
+      localStorage.setItem('secretPIN',btoa(p));
+      alert('PIN বদলানো হইছে');
+    }
+  }
+};
+</script>
+ <script>
+// Draft Auto Save: Post + Chat
+function draftKeyFor(el){
+  let p=(el.placeholder||el.getAttribute('aria-label')||'').toLowerCase();
+  if(p.includes("what's on your mind")||p.includes('create post')||p.includes('write something')){
+    return 'draft_post';
+  }
+  if(p==='aa'||p.includes('message')){
+    let nameEls=[...document.querySelectorAll('div,span,b,strong')].filter(e=>{
+      let r=e.getBoundingClientRect();
+      return e.children.length===0&&r.top>55&&r.top<140&&
+             e.textContent.trim().length>=2&&e.textContent.trim().length<=40;
+    });
+    return 'draft_chat_'+(nameEls.length?nameEls[0].textContent.trim():'unknown');
+  }
+  return null;
+}
+function getText(el){
+  return el.isContentEditable?el.innerText:(el.value||'');
+}
+function setText(el,text){
+  if(el.isContentEditable){
+    el.innerText=text;
+  }else{
+    let setter=Object.getOwnPropertyDescriptor(
+      el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value'
+    ).set;
+    setter.call(el,text);
+  }
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+}
+
+setInterval(()=>{
+  document.querySelectorAll('textarea,input,[contenteditable="true"]').forEach(el=>{
+    if(el.offsetParent===null)return;
+    let key=draftKeyFor(el);
+    if(!key)return;
+
+    // খালি থাকলে আগের লেখা ফেরত আনো
+    if(!el.dataset.draftRestored){
+      el.dataset.draftRestored='1';
+      let saved=localStorage.getItem(key);
+      if(saved&&!getText(el).trim()){
+        setText(el,saved);
+      }
+    }
+
+    // লিখলেই সেভ করো
+    if(!el.dataset.draftListening){
+      el.dataset.draftListening='1';
+      el.addEventListener('input',()=>{
+        let text=getText(el);
+        if(text.trim())localStorage.setItem(key,text);
+        else localStorage.removeItem(key);
+      });
+    }
+  });
+},600);
+
+// পোস্ট বাটনে চাপ দিলে পোস্টের Draft মুছে ফেলো
+document.addEventListener('click',e=>{
+  let btn=e.target.closest('button,div');
+  if(btn&&['Post','পোস্ট'].includes(btn.textContent.trim())){
+    setTimeout(()=>localStorage.removeItem('draft_post'),1000);
+  }
+},true);
+</script>
 </body>
 </html>
