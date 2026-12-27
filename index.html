@@ -2304,7 +2304,7 @@ function showToast(text,onclickAction){
 async function notify(title,body,onclickAction){
  playNotiSound();
  showToast('<b>'+esc(title)+'</b><br><span style="color:#b0b3b8">'+esc(body)+'</span>',onclickAction);
- saveNotification(title,body);
+ saveNotifications(title,body);
  if('Notification' in window&&Notification.permission==='granted'){
   try{
    let reg=await navigator.serviceWorker.getRegistration();
@@ -2789,7 +2789,6 @@ function sendChatMedia(input){
  if(f.size>8*1024*1024)return alert('ফাইলটা বেশি বড়। 8 MB এর ছোট ছবি/ভিডিও পাঠাও।');
  let r=new FileReader();
  r.onload=e=>{
-   db.ref('chats/'+chatIdWith(currentChatMobile)+'/messages')
    let data={from:user.mobile,to:currentChatMobile,media:e.target.result,
     type:f.type.startsWith('video')?'video':'image',seen:false,time:Date.now()};
    if(replyingTo)data.replyTo=replyingTo;
@@ -3339,7 +3338,7 @@ async function publishNewPost(){
  let t=document.getElementById('npText').value.trim();
  let f=newPostFile;
  if(!t&&!f&&!newPostFeeling)return alert('কিছু লেখো অথবা ছবি দাও');
- if(hasBadWords(t)){checkBadWords(t,'পোস্ট');return}
+ if(hasBadWord(t)){checkBadWords(t,'পোস্ট');return}
  let btn=document.getElementById('npNext');
  btn.innerText='Posting...';
  btn.disabled=true;
@@ -3355,7 +3354,7 @@ async function publishNewPost(){
   await db.ref('posts').push({
    name:user.name,mobile:user.mobile,text:t,media:media,type:type,
    tagged:newPostTagged,feeling:newPostFeeling,location:newPostLocation,
-   privacy:(typeof defaultAudience!=='undefined'&&defaultAudience==='onlyMe')?'onlyMe':'public',
+   privacy:window.npPrivacy||'public',
    views:0,time:Date.now()
   });
   closeNewPost();
@@ -3371,7 +3370,7 @@ function uploadReel(input){
  let f=input.files[0];if(!f)return;
  if(f.size>8*1024*1024)return alert('ভিডিওটা বেশি বড়। 8 MB এর ছোট ভিডিও দাও।');
  let caption=prompt('Reel এর ক্যাপশন লেখো:','')||'';
- if(hasBadWords(caption)){checkBadWords(caption,'Reel ক্যাপশন');input.value='';return}
+ if(hasBadWord(caption)){checkBadWords(caption,'Reel ক্যাপশন');input.value='';return}
  let r=new FileReader();
  r.onload=async e=>{
   await db.ref('posts').push({
@@ -4133,7 +4132,6 @@ window.alert=function(t){showMsg(t)};
   <button class="cbBtn" id="cbEnd" onclick="cbEndCall()">📞</button>
  </div>
  </div>
-</script>
  <script>
 let cbStream=null,cbTimer=null,cbSec=0,cbType='audio';
 function cbShowCall(name,photo,type){
@@ -4563,6 +4561,168 @@ window.addEventListener('load',()=>{
   showMsg('শেয়ার করা লেখাটা পোস্টের ঘরে বসানো হইছে');
  }
 });
+</script>
+<script>
+async function makePeer(){
+ pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+ localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:isVideoCall});
+ localVideo.srcObject=localStream;
+ cbStream=localStream;cbLocal.srcObject=localStream;
+ localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+ pc.ontrack=e=>{
+  remoteVideo.srcObject=e.streams[0];
+  cbRemote.srcObject=e.streams[0];
+  cbConnected();
+  if(isVideoCall){
+   cbLocal.style.cssText='position:absolute;top:16px;right:16px;width:110px;height:160px;object-fit:cover;border-radius:14px;border:2px solid #fff;z-index:3';
+  }
+ };
+ return pc;
+}
+async function startCall(video){
+ if(!currentChatMobile)return;
+ isVideoCall=video;
+ try{
+  cbShowCall(currentChatUser.name,currentChatUser.profilePhoto||'',video?'video':'audio');
+  await makePeer();
+  let callRef=db.ref('calls/'+userKey(currentChatMobile));
+  pc.onicecandidate=e=>{if(e.candidate)callRef.child('callerCandidates').push(e.candidate.toJSON())};
+  let offer=await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await callRef.set({fromMobile:user.mobile,fromName:user.name,video:video,status:'calling',offer:{type:offer.type,sdp:offer.sdp},time:Date.now()});
+  callRef.on('value',async s=>{
+   let d=s.val();if(!d||!pc)return;
+   if(d.answer&&!pc.currentRemoteDescription)await pc.setRemoteDescription(new RTCSessionDescription(d.answer));
+   if(d.status==='rejected'||d.status==='ended'){alert('কল শেষ');cleanupCall()}
+  });
+  callRef.child('calleeCandidates').on('child_added',s=>{if(pc)pc.addIceCandidate(new RTCIceCandidate(s.val())).catch(()=>{})});
+ }catch(e){alert('কল করা যাচ্ছে না: '+e.message);cleanupCall()}
+}
+async function acceptCall(){
+ stopRinging();
+ try{
+  isVideoCall=!!incomingCallData.video;
+  let caller=allUsersData[userKey(incomingCallData.fromMobile)]||{};
+  callScreen.style.display='none';
+  cbShowCall(incomingCallData.fromName,caller.profilePhoto||'',isVideoCall?'video':'audio');
+  await makePeer();
+  let callRef=db.ref('calls/'+userKey(user.mobile));
+  pc.onicecandidate=e=>{if(e.candidate)callRef.child('calleeCandidates').push(e.candidate.toJSON())};
+  await pc.setRemoteDescription(new RTCSessionDescription(incomingCallData.offer));
+  let answer=await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+  await callRef.update({status:'accepted',answer:{type:answer.type,sdp:answer.sdp}});
+  callRef.child('callerCandidates').on('child_added',s=>{if(pc)pc.addIceCandidate(new RTCIceCandidate(s.val())).catch(()=>{})});
+  callRef.on('value',s=>{let d=s.val();if(d&&d.status==='ended')cleanupCall()});
+ }catch(e){alert('কল ধরা যাচ্ছে না: '+e.message);cleanupCall()}
+}
+function cleanupCall(){
+ stopRinging();
+ if(localStream)localStream.getTracks().forEach(t=>t.stop());
+ if(pc)pc.close();
+ pc=null;localStream=null;cbStream=null;incomingCallData=null;
+ localVideo.srcObject=null;remoteVideo.srcObject=null;
+ callScreen.style.display='none';
+ cbHideCall();
+}
+</script>
+<script>
+function verifiedBadge(u){
+ if(!u||!u.verifiedUntil||u.verifiedUntil<Date.now())return '';
+ return ' <span title="Verified" style="display:inline-flex;vertical-align:-2px"><svg width="17" height="17" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#1877F2"/><path d="m8 12.5 2.7 2.7L16.5 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+}
+setInterval(()=>{
+ if(!user||!allUsersData)return;
+ let verified=Object.values(allUsersData).filter(u=>u.verifiedUntil&&u.verifiedUntil>Date.now());
+ if(!verified.length)return;
+ document.querySelectorAll('b,h1,h2').forEach(el=>{
+  if(el.querySelector('[title="Verified"]'))return;
+  let name=el.textContent.trim();
+  if(verified.some(u=>u.name===name))el.innerHTML+=verifiedBadge(verified.find(u=>u.name===name));
+ });
+},1000);
+
+let oldRefreshMyUI=refreshMyUI;
+refreshMyUI=function(){
+ oldRefreshMyUI();
+ let intro=[
+  user.bio?'💬 '+esc(user.bio):'',
+  user.work?'💼 '+esc(user.work):'',
+  user.school?'🎓 '+esc(user.school):'',
+  user.city?'🏠 '+esc(user.city):''
+ ].filter(Boolean).join('<br>');
+ profileInfo.innerHTML+=(intro?'<br>'+intro:'')+
+ '<br><button onclick="editIntro()" style="margin-top:10px;background:#3a3b3c;color:#fff;border:none;padding:10px 18px;border-radius:10px;font-weight:bold;cursor:pointer">✏️ Edit intro</button>';
+};
+async function editIntro(){
+ let bio=prompt('তোমার Bio লেখো:',user.bio||'');if(bio===null)return;
+ let work=prompt('কোথায় কাজ করো? না থাকলে খালি রাখো:',user.work||'');if(work===null)return;
+ let school=prompt('কোথায় পড়াশোনা করো?',user.school||'');if(school===null)return;
+ let city=prompt('কোথায় থাকো?',user.city||'');if(city===null)return;
+ let data={bio:bio.trim(),work:work.trim(),school:school.trim(),city:city.trim()};
+ await db.ref('users/'+userKey(user.mobile)).update(data);
+ Object.assign(user,data);
+ localStorage.setItem('cbd_user',JSON.stringify(user));
+ refreshMyUI();
+ alert('Intro সেভ হয়ে গেছে ✅');
+}
+if(user)refreshMyUI();
+</script>
+<script>
+// Friends only + Block
+window.npPrivacy='public';
+setInterval(()=>{
+ let box=document.getElementById('npAudience');
+ if(box&&!document.getElementById('npPrivacySel')){
+  box.innerHTML=`<select id="npPrivacySel" onchange="window.npPrivacy=this.value" style="background:#3a3b3c;color:#fff;border:none;outline:none">
+  <option value="public">🌎 Public</option>
+  <option value="friends">👥 Friends only</option>
+  <option value="onlyMe">🔒 Only me</option></select>`;
+ }
+},800);
+
+function isBlocked(mobile){
+ return !!(user&&user.blocked&&user.blocked[userKey(mobile)]);
+}
+const oldVisiblePosts=visiblePosts;
+visiblePosts=function(){
+ return oldVisiblePosts().filter(p=>{
+  if(isBlocked(p.mobile))return false;
+  if(p.privacy==='friends'&&p.mobile!==user.mobile)
+   return myFriends().some(f=>f.mobile===p.mobile);
+  return true;
+ });
+};
+const oldOtherUsers=otherUsers;
+otherUsers=function(){
+ return oldOtherUsers().filter(u=>!isBlocked(u.mobile));
+};
+const oldOpenChat=openChat;
+openChat=function(mobile){
+ if(isBlocked(mobile))return alert('🚫 তুমি এই ইউজারকে Block করে রাখছো। Settings থেকে Unblock না করলে মেসেজ করা যাবে না।');
+ oldOpenChat(mobile);
+};
+const oldSendRequest=sendRequest;
+sendRequest=function(mobile){
+ if(isBlocked(mobile))return alert('🚫 Block করা ইউজারকে রিকোয়েস্ট পাঠানো যাবে না');
+ return oldSendRequest(mobile);
+};
+async function unblockUser(){
+ let list=Object.keys(user.blocked||{});
+ if(!list.length)return alert('কাউকে Block করা নাই');
+ let names=list.map(k=>{
+  let u=allUsersData[k];return u?u.name:k;
+ });
+ let c=prompt('কাকে Unblock করবা? সংখ্যাটা লেখো:\n\n'+
+  names.map((n,i)=>(i+1)+' = '+n).join('\n'));
+ let key=list[parseInt(c)-1];
+ if(!key)return;
+ await db.ref('users/'+userKey(user.mobile)+'/blocked/'+key).remove();
+ delete user.blocked[key];
+ localStorage.setItem('cbd_user',JSON.stringify(user));
+ alert('✅ Unblock হয়ে গেছে');
+ renderFeed();renderUsers();renderPeople();
+}
 </script>
 </body>
 </html>
