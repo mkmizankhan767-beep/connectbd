@@ -6419,5 +6419,20 @@ window.confirm=(msg)=>popupAsk({
   message:String(msg),okText:'হ্যাঁ',cancelText:'না'
 });
 </script>
+<script>
+// Hide Half-Cut Left Edge Button
+setInterval(()=>{
+  document.querySelectorAll('button,div,a').forEach(el=>{
+    if(el.id==='netBanner'||el.id==='scrollTopBtn')return;
+    let s=getComputedStyle(el);
+    if(s.position!=='fixed')return;
+    let r=el.getBoundingClientRect();
+    if(r.width>0&&r.width<=80&&r.height>0&&r.height<=80&&
+       r.left<0&&r.right<35&&r.top>innerHeight*0.4){
+      el.style.display='none';
+    }
+  });
+},800);
+</script>
 </body>
-</html>ি
+</html>
