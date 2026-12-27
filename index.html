@@ -6587,6 +6587,49 @@ setInterval(()=>{
   }
 },400);
 </script>
- 
+<script>
+// Force Hide Plus & Search In Chat
+setInterval(()=>{
+  let searchBtn=document.getElementById('chatSearchBtn');
+  let wallpaperBtn=document.getElementById('wallpaperBtn');
+  if(!searchBtn||!wallpaperBtn)return;
+  if(searchBtn.style.display==='none')return;
+
+  // নতুন বাটন দুইটা ঠিক পুরানোগুলার জায়গায় বসাও
+  searchBtn.style.left='auto';
+  searchBtn.style.right='101px';
+  searchBtn.style.top='8px';
+  searchBtn.style.width='42px';
+  searchBtn.style.height='42px';
+  searchBtn.style.background='#3a3b3c';
+  searchBtn.style.zIndex='10005';
+
+  wallpaperBtn.style.left='auto';
+  wallpaperBtn.style.right='56px';
+  wallpaperBtn.style.top='8px';
+  wallpaperBtn.style.width='42px';
+  wallpaperBtn.style.height='42px';
+  wallpaperBtn.style.background='#3a3b3c';
+  wallpaperBtn.style.zIndex='10005';
+
+  // নিচে থাকা পুরানো প্লাস আর সার্চকে জোর করে হাইড করো
+  [searchBtn,wallpaperBtn].forEach(btn=>{
+    btn.style.visibility='hidden';
+    let r=btn.getBoundingClientRect();
+    let under=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+    btn.style.visibility='visible';
+    let el=under;
+    for(let i=0;i<4&&el;i++){
+      let er=el.getBoundingClientRect();
+      if(er.width>=34&&er.width<=56&&er.height>=34&&er.height<=56&&
+         el.id!=='chatSearchBtn'&&el.id!=='wallpaperBtn'){
+        el.style.display='none';
+        break;
+      }
+      el=el.parentElement;
+    }
+  });
+},300);
+</script>
 </body>
 </html>
