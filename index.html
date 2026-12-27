@@ -6454,5 +6454,128 @@ fixStyle.textContent=
   'body{touch-action:pan-y}';
 document.head.appendChild(fixStyle);
 </script>
+<script>
+// Header Buttons: Home Only + Chat Search & Wallpaper
+let homeOnlyBtns=[];
+let chatSearchMatches=[];
+let chatSearchIndex=0;
+let wallpaperIndex=parseInt(localStorage.getItem('chatWallpaperIndex')||'0');
+const wallpapers=[
+  '',
+  'linear-gradient(180deg,#0f2027,#203a43,#2c5364)',
+  'linear-gradient(180deg,#232526,#414345)',
+  'linear-gradient(180deg,#1a2a6c,#b21f1f,#fdbb2d)',
+  'linear-gradient(180deg,#134e5e,#71b280)',
+  'linear-gradient(180deg,#41295a,#2f0743)',
+  'linear-gradient(180deg,#000000,#434343)',
+  'linear-gradient(180deg,#8e2de2,#4a00e0)'
+];
+
+function isHomeScreen2(){
+  return [...document.querySelectorAll('input,textarea')].some(el=>
+    (el.placeholder||'').includes("What's on your mind")&&el.offsetParent!==null
+  );
+}
+function chatInputEl(){
+  return [...document.querySelectorAll('input,textarea')].find(el=>{
+    let p=(el.placeholder||'').toLowerCase();
+    return el.offsetParent!==null&&
+      (p==='aa'||p.includes('message')||p.includes('মেসেজ'));
+  })||null;
+}
+function isChatScreen(){
+  return !isHomeScreen2()&&!!chatInputEl();
+}
+
+function findHomeOnlyBtns(){
+  let btns=[...document.querySelectorAll('button,div')].filter(el=>{
+    let r=el.getBoundingClientRect();
+    return el.offsetParent!==null&&r.top>=0&&r.top<90&&
+           r.width>=34&&r.width<=52&&r.height>=34&&r.height<=52&&
+           r.left>innerWidth*0.45&&el.querySelector('svg')&&
+           !el.textContent.trim()&&el.id!=='chatSearchBtn'&&el.id!=='wallpaperBtn';
+  });
+  btns.sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left);
+  // ডানদিকের শেষটা মেসেঞ্জার, তার আগের দুইটা প্লাস আর সার্চ
+  if(btns.length>=3)homeOnlyBtns=btns.slice(-3,-1);
+}
+
+function makeChatBtn(id,right,svg,onclick){
+  let b=document.getElementById(id);
+  if(b)return b;
+  b=document.createElement('button');
+  b.id=id;
+  b.innerHTML=svg;
+  b.style.cssText='position:fixed;top:8px;right:'+right+'px;z-index:10002;width:42px;height:42px;border:none;border-radius:50%;background:#3a3b3c;display:none;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)';
+  b.onclick=onclick;
+  document.body.appendChild(b);
+  return b;
+}
+
+function chatContainer(){
+  let input=chatInputEl();
+  if(!input)return null;
+  let el=input.parentElement;
+  let best=null;
+  while(el&&el!==document.body){
+    let r=el.getBoundingClientRect();
+    if(r.width>=innerWidth*0.9&&r.height>=innerHeight*0.6)best=el;
+    el=el.parentElement;
+  }
+  return best;
+}
+function applyWallpaper(){
+  let c=chatContainer();
+  if(c)c.style.background=wallpapers[wallpaperIndex]||'';
+}
+
+let searchBtn=makeChatBtn('chatSearchBtn',118,
+  '<svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
+  ()=>{
+    let word=prompt('চ্যাটে কোন লেখাটা খুঁজবা?');
+    if(!word)return;
+    chatSearchMatches=[...document.querySelectorAll('div,span,p')].filter(el=>{
+      return el.children.length===0&&
+             el.textContent.toLowerCase().includes(word.toLowerCase())&&
+             el.offsetParent!==null;
+    });
+    if(!chatSearchMatches.length){
+      alert('এই লেখাটা এই চ্যাটে পাওয়া গেল না');
+      return;
+    }
+    chatSearchIndex=0;
+    chatSearchMatches.forEach(el=>{
+      el.style.outline='2px solid #f5c33b';
+      el.style.borderRadius='8px';
+    });
+    chatSearchMatches[0].scrollIntoView({behavior:'smooth',block:'center'});
+    alert(chatSearchMatches.length+' জায়গায় পাওয়া গেছে, প্রথমটাতে নিয়ে গেলাম');
+  }
+);
+
+let wallpaperBtn=makeChatBtn('wallpaperBtn',68,
+  '<svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1" fill="#fff"/><circle cx="12" cy="7.5" r="1" fill="#fff"/><circle cx="15.5" cy="10" r="1" fill="#fff"/><path d="M12 21c4 0 9-2.5 9-6"/></svg>',
+  ()=>{
+    wallpaperIndex=(wallpaperIndex+1)%wallpapers.length;
+    localStorage.setItem('chatWallpaperIndex',wallpaperIndex);
+    applyWallpaper();
+    if(navigator.vibrate)navigator.vibrate(30);
+  }
+);
+
+setInterval(()=>{
+  if(isHomeScreen2()){
+    findHomeOnlyBtns();
+    homeOnlyBtns.forEach(b=>b.style.display='');
+  }else{
+    homeOnlyBtns.forEach(b=>b.style.display='none');
+  }
+
+  let inChat=isChatScreen();
+  searchBtn.style.display=inChat?'flex':'none';
+  wallpaperBtn.style.display=inChat?'flex':'none';
+  if(inChat)applyWallpaper();
+},500);
+</script>
 </body>
 </html>
