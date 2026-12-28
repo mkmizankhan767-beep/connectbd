@@ -7194,5 +7194,157 @@ setInterval(()=>{
   if(toolsPanel)toolsPanel.style.display=(screen==='menu')?'block':'none';
 },400);
 </script>
+ <script>
+// 28 Night Eye Mode + 29 Profile Song + 33 Screenshot Alert
+
+// ----- 28. রাতে চোখ বাঁচানো মোড -----
+let nightOverlay=document.createElement('div');
+nightOverlay.style.cssText='position:fixed;inset:0;background:rgba(255,140,0,0.13);pointer-events:none;z-index:10005;display:none';
+document.body.appendChild(nightOverlay);
+
+function nightModeOn(){
+  let setting=localStorage.getItem('nightMode')||'auto';
+  if(setting==='on')return true;
+  if(setting==='off')return false;
+  let h=new Date().getHours();
+  return h>=22||h<6;
+}
+function applyNightMode(){
+  nightOverlay.style.display=nightModeOn()?'block':'none';
+}
+applyNightMode();
+setInterval(applyNightMode,60000);
+
+// ----- 29. প্রোফাইলে গান -----
+function profileSong(){
+  try{return JSON.parse(localStorage.getItem('profileSong')||'null');}catch(e){return null;}
+}
+function openProfileSong(){
+  let song=profileSong();
+  let action=prompt(
+    'প্রোফাইলের গান: '+(song?song.name:'এখনো বসানো নাই')+
+    '\n\n1 = গান বসাও / বদলাও\n2 = গানটা খোলো\n3 = গান সরিয়ে ফেলো'
+  );
+  if(action==='1'){
+    let name=prompt('গানের নাম লেখো:',song?song.name:'');
+    if(!name)return;
+    let link=prompt('গানের লিংক লেখো (YouTube লিংক হলেও হবে):',song?song.link:'');
+    if(!link)return;
+    localStorage.setItem('profileSong',JSON.stringify({name:name,link:link}));
+    alert('প্রোফাইলে গান বসানো হইছে: '+name);
+    showSongCard(true);
+  }else if(action==='2'){
+    if(!song){alert('আগে গান বসাও');return;}
+    window.open(song.link,'_blank');
+  }else if(action==='3'){
+    localStorage.removeItem('profileSong');
+    alert('গান সরিয়ে ফেলা হইছে');
+    showSongCard(true);
+  }
+}
+let songCard=null;
+function showSongCard(force){
+  let song=profileSong();
+  let panel=[...document.querySelectorAll('div')].find(el=>
+    el.textContent.includes('ConnectBD সুবিধা')&&el.style.display!=='none'&&el.getBoundingClientRect().width>200
+  );
+  if(!panel)return;
+  if(songCard&&document.body.contains(songCard)){
+    if(!force)return;
+    songCard.remove();songCard=null;
+  }
+  if(!song)return;
+  songCard=document.createElement('div');
+  songCard.style.cssText='background:#18191a;border-radius:12px;padding:12px;margin-top:10px;display:flex;align-items:center;gap:10px;cursor:pointer;color:#fff';
+  songCard.innerHTML=
+    '<div style="width:40px;height:40px;border-radius:50%;background:#1877f2;display:flex;align-items:center;justify-content:center;flex-shrink:0">'+
+    '<svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:#fff"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>'+
+    '<div><div style="font-size:12px;color:#b0b3b8">প্রোফাইলের গান</div>'+
+    '<b style="font-size:15px"></b></div>';
+  songCard.querySelector('b').textContent=song.name;
+  songCard.onclick=()=>window.open(song.link,'_blank');
+  panel.appendChild(songCard);
+}
+
+// ----- 33. স্ক্রিনশট নিলে জানানো -----
+let lastScreenshotAlert=0;
+function screenshotDetected(how){
+  let now=Date.now();
+  if(now-lastScreenshotAlert<10000)return;
+  lastScreenshotAlert=now;
+  let list=dbGet('screenshotLog');
+  list.push({how:how,time:new Date().toLocaleString(),chat:currentChatName()||'অন্য স্ক্রিন'});
+  dbSet('screenshotLog',list.slice(-50));
+  if(navigator.vibrate)navigator.vibrate([100,50,100]);
+  alert('সতর্কবার্তা!\n\nমনে হচ্ছে স্ক্রিনশট নেওয়া হইছে।\nকোথায়: '+(currentChatName()||'অন্য স্ক্রিন'));
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='PrintScreen')screenshotDetected('PrintScreen বাটন');
+});
+window.addEventListener('beforeprint',()=>screenshotDetected('প্রিন্ট'));
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    hiddenAt=Date.now();
+  }else if(hiddenAt&&Date.now()-hiddenAt<2500&&currentChatName()){
+    screenshotDetected('চ্যাট খোলা অবস্থায় স্ক্রিন বদল');
+  }
+});
+function openScreenshotLog(){
+  let list=dbGet('screenshotLog');
+  let action=prompt(
+    'স্ক্রিনশটের হিসাব: '+list.length+'বার ধরা পড়ছে'+
+    '\n\n1 = সব দেখো\n2 = হিসাব মুছো'
+  );
+  if(action==='1'){
+    alert(list.length?list.slice().reverse().map(s=>s.time+' : '+s.chat).join('\n'):'এখনো কিছু ধরা পড়ে নাই');
+  }else if(action==='2'&&confirm('হিসাব মুছে ফেলবা?')){
+    dbSet('screenshotLog',[]);alert('মোছা হইছে');
+  }
+}
+
+// ----- তিনটাই ConnectBD সুবিধা বাক্সে যোগ করা -----
+function addPanelItem(panel,iconHTML,label,onclick){
+  let wrap=document.createElement('div');
+  wrap.style.cssText='background:#18191a;border-radius:12px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;cursor:pointer';
+  let circle=document.createElement('div');
+  circle.innerHTML=iconHTML;
+  circle.style.cssText='width:46px;height:46px;border-radius:50%;background:#3a3b3c;display:flex;align-items:center;justify-content:center;color:#fff;pointer-events:none';
+  wrap.appendChild(circle);
+  let text=document.createElement('span');
+  text.textContent=label;
+  text.style.cssText='font-size:13px;color:#e4e6eb;pointer-events:none';
+  wrap.appendChild(text);
+  wrap.onclick=onclick;
+  let grid=panel.querySelector('div');
+  if(grid)grid.appendChild(wrap);
+  return circle;
+}
+let nightCircle=null;
+setInterval(()=>{
+  let panel=[...document.querySelectorAll('div')].find(el=>
+    el.textContent.includes('ConnectBD সুবিধা')&&el.getBoundingClientRect().width>200&&
+    !el.dataset.extraAdded
+  );
+  if(!panel)return;
+  panel.dataset.extraAdded='1';
+
+  let moonSvg='<svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linejoin:round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>';
+  let musicSvg='<svg viewBox="0 0 24 24" style="width:22px;height:22px;fill:#fff"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+  let cameraSvg='<svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linejoin:round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+
+  nightCircle=addPanelItem(panel,moonSvg,'রাতে চোখ বাঁচানো',()=>{
+    let setting=localStorage.getItem('nightMode')||'auto';
+    let next=setting==='auto'?'on':(setting==='on'?'off':'auto');
+    localStorage.setItem('nightMode',next);
+    applyNightMode();
+    alert(next==='auto'?'রাত ১০টা থেকে সকাল ৬টা পর্যন্ত নিজে নিজে চালু হবে':
+          next==='on'?'চোখ বাঁচানো মোড চালু হইছে':'চোখ বাঁচানো মোড বন্ধ হইছে');
+  });
+  addPanelItem(panel,musicSvg,'প্রোফাইলে গান',openProfileSong);
+  addPanelItem(panel,cameraSvg,'স্ক্রিনশটের হিসাব',openScreenshotLog);
+  showSongCard(false);
+},500);
+</script>
 </body>
 </html>
