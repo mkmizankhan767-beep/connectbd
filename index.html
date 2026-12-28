@@ -6664,7 +6664,7 @@ setInterval(()=>{
   wallpaperBtn.style.zIndex='10005';
 },250);
 </script>
- <script>
+<script>
 // Secret Chat + Scheduled Message + Backup/Restore
 function getPIN(){
   let p=localStorage.getItem('secretPIN');
@@ -6724,191 +6724,121 @@ setInterval(()=>{
   });
 },700);
 
-// সময়মতো মেসেজ পাঠানো
+<script>
+// ConnectBD Final - All In One
+function dbGet(k){try{return JSON.parse(localStorage.getItem(k)||'[]');}catch(e){return[];}}
+function dbSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){alert('জায়গা ভরে গেছে');}}
+
+let showHidden=false;
+function hiddenChats(){return dbGet('hiddenChats');}
+function saveHidden(list){dbSet('hiddenChats',list);}
+function checkPIN(){
+  let saved=localStorage.getItem('secretPIN');
+  if(!saved){
+    let p=prompt('প্রথমবার PIN ঠিক করো (কমপক্ষে ৪ সংখ্যা):');
+    if(p&&p.length>=4){localStorage.setItem('secretPIN',btoa(p));alert('PIN ঠিক হইছে');return true;}
+    return false;
+  }
+  let p=prompt('PIN লেখো:');
+  if(p&&btoa(p)===saved)return true;
+  alert('PIN ভুল');return false;
+}
+function chatInput2(){
+  return [...document.querySelectorAll('textarea,input')].find(el=>{
+    let p=(el.placeholder||'').toLowerCase();
+    return (p==='aa'||p.includes('message'))&&el.offsetParent!==null;
+  })||null;
+}
+function currentChatName(){
+  if(!chatInput2())return null;
+  let els=[...document.querySelectorAll('div,span,b,strong')].filter(e=>{
+    let r=e.getBoundingClientRect();
+    return e.children.length===0&&r.top>55&&r.top<140&&
+           e.textContent.trim().length>=2&&e.textContent.trim().length<=40&&
+           e.textContent.trim()!=='ConnectBD';
+  });
+  return els.length?els[0].textContent.trim():null;
+}
+setInterval(()=>{
+  if(showHidden||chatInput2())return;
+  let list=hiddenChats();
+  if(!list.length)return;
+  document.querySelectorAll('div').forEach(el=>{
+    if(el.dataset.hiddenChecked)return;
+    let t=el.textContent.trim(),h=el.getBoundingClientRect().height;
+    if(list.some(name=>t.startsWith(name))&&h>40&&h<110){
+      el.dataset.hiddenChecked='1';el.style.display='none';
+    }
+  });
+},800);
+
 function sendNow(text){
   let input=chatInput2();
   if(!input)return false;
   let setter=Object.getOwnPropertyDescriptor(
-    input.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value'
-  ).set;
+    input.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set;
   setter.call(input,text);
   input.dispatchEvent(new Event('input',{bubbles:true}));
   setTimeout(()=>{
     let ir=input.getBoundingClientRect();
     let btns=[...document.querySelectorAll('button,div')].filter(el=>{
       let r=el.getBoundingClientRect();
-      return el.querySelector('svg')&&r.left>ir.right-10&&
-             Math.abs(r.top-ir.top)<30&&r.width>=28&&r.width<=60;
+      return el.querySelector('svg')&&r.left>ir.right-10&&Math.abs(r.top-ir.top)<30&&r.width>=28&&r.width<=60;
     });
     if(btns.length)btns[btns.length-1].click();
   },600);
   return true;
 }
 setInterval(()=>{
-  let jobs=[];
-  try{jobs=JSON.parse(localStorage.getItem('scheduledMsgs')||'[]');}catch(e){}
+  let jobs=dbGet('scheduledMsgs');
   if(!jobs.length)return;
-  let now=Date.now(),remaining=[];
+  let now=Date.now(),remaining=[],changed=false;
   jobs.forEach(job=>{
     if(job.time<=now){
       if(currentChatName()===job.chat&&sendNow(job.text)){
+        changed=true;
         if(navigator.vibrate)navigator.vibrate(100);
       }else{
         remaining.push(job);
         if(!job.notified){
-          job.notified=true;
-          alert('⏰ '+job.chat+' কে পাঠানোর সময় হইছে। ওই চ্যাটে ঢুকলেই মেসেজটা নিজে নিজে যাবে।');
+          job.notified=true;changed=true;
+          alert(job.chat+' কে পাঠানোর সময় হইছে। ওই চ্যাটে ঢুকলেই মেসেজটা নিজে নিজে যাবে।');
         }
       }
     }else remaining.push(job);
   });
-  localStorage.setItem('scheduledMsgs',JSON.stringify(remaining));
+  if(changed)dbSet('scheduledMsgs',remaining);
 },5000);
 
-let menuBtn=document.createElement('button');
-menuBtn.textContent='🛠️';
-menuBtn.style.cssText='position:fixed;left:12px;bottom:82px;z-index:10006;width:44px;height:44px;border:none;border-radius:50%;background:#242526;font-size:20px;box-shadow:0 2px 10px rgba(0,0,0,.5);cursor:pointer';
-document.body.appendChild(menuBtn);
-
-menuBtn.onclick=()=>{
-  let choice=prompt(
-    'কোনটা করবা? নম্বর লেখো:\n'+
-    '1 = এই চ্যাটটা গোপন করো\n'+
-    '2 = গোপন চ্যাট দেখাও / ফেরত আনো\n'+
-    '3 = সময় ঠিক করে মেসেজ পাঠাও\n'+
-    '4 = ব্যাকআপ নাও\n'+
-    '5 = ব্যাকআপ ফেরত আনো\n'+
-    '6 = PIN বদলাও'
-  );
-  if(!choice)return;
-
-  if(choice==='1'){
-    let name=currentChatName();
-    if(!name){alert('আগে যার চ্যাট গোপন করবা, তার চ্যাটে ঢোকো');return;}
-    if(!checkPIN())return;
-    let list=hiddenChats();
-    if(!list.includes(name))list.push(name);
-    saveHidden(list);
-    alert(name+' এর চ্যাট গোপন হইছে। চ্যাট লিস্টে আর দেখা যাবে না।');
-  }
-  else if(choice==='2'){
-    if(!checkPIN())return;
-    let list=hiddenChats();
-    if(!list.length){alert('কোনো গোপন চ্যাট নাই');return;}
-    showHidden=true;
-    alert('গোপন চ্যাটগুলা এখন দেখা যাবে:\n'+list.join('\n')+'\n\nঅ্যাপ আবার খুললে আবার হাইড হয়ে যাবে।');
-    let back=prompt('কাউকে ফেরত আনতে চাইলে তার নাম হুবহু লেখো, না চাইলে খালি রাখো:');
-    if(back){
-      saveHidden(list.filter(n=>n!==back.trim()));
-      alert(back+' ফেরত আনা হইছে');
-    }
-  }
-  else if(choice==='3'){
-    let name=currentChatName();
-    if(!name||!chatInput2()){alert('আগে যাকে পাঠাবা তার চ্যাটে ঢোকো');return;}
-    let text=prompt(name+' কে কী মেসেজ পাঠাবা?');
-    if(!text)return;
-    let mins=prompt('কত মিনিট পরে পাঠাবা? (যেমন 30)');
-    mins=parseFloat(mins);
-    if(!mins||mins<=0){alert('ঠিকমতো মিনিট লেখো');return;}
-    let jobs=[];
-    try{jobs=JSON.parse(localStorage.getItem('scheduledMsgs')||'[]');}catch(e){}
-    jobs.push({chat:name,text:text,time:Date.now()+mins*60000});
-    localStorage.setItem('scheduledMsgs',JSON.stringify(jobs));
-    alert('ঠিক আছে, '+mins+' মিনিট পরে '+name+' কে পাঠানো হবে। ওই সময় অ্যাপ খোলা রাখবা।');
-  }
-  else if(choice==='4'){
-    let data={};
-    for(let i=0;i<localStorage.length;i++){
-      let k=localStorage.key(i);
-      data[k]=localStorage.getItem(k);
-    }
-    let json=JSON.stringify(data);
-    if(navigator.clipboard)navigator.clipboard.writeText(json);
-    let a=document.createElement('a');
-    a.href='data:application/json;charset=utf-8,'+encodeURIComponent(json);
-    a.download='connectbd-backup.json';
-    a.click();
-    alert('ব্যাকআপ ফাইল ডাউনলোড হইছে, আর কপিও হইছে। ফাইলটা যত্নে রাখো।');
-  }
-  else if(choice==='5'){
-    let input=document.createElement('input');
-    input.type='file';
-    input.accept='.json,application/json';
-    input.onchange=()=>{
-      let file=input.files[0];
-      if(!file)return;
-      let reader=new FileReader();
-      reader.onload=()=>{
-        try{
-          let data=JSON.parse(reader.result);
-          Object.keys(data).forEach(k=>localStorage.setItem(k,data[k]));
-          alert('ব্যাকআপ ফেরত আনা হইছে, অ্যাপ আবার চালু হচ্ছে');
-          location.reload();
-        }catch(e){alert('এই ফাইলটা ঠিক ব্যাকআপ ফাইল না');}
-      };
-      reader.readAsText(file);
-    };
-    input.click();
-  }
-  else if(choice==='6'){
-    if(!checkPIN())return;
-    let p=prompt('নতুন PIN লেখো (কমপক্ষে ৪ সংখ্যা):');
-    if(p&&p.length>=4){
-      localStorage.setItem('secretPIN',btoa(p));
-      alert('PIN বদলানো হইছে');
-    }
-  }
-};
-</script>
- <script>
-// Draft Auto Save: Post + Chat
 function draftKeyFor(el){
-  let p=(el.placeholder||el.getAttribute('aria-label')||'').toLowerCase();
-  if(p.includes("what's on your mind")||p.includes('create post')||p.includes('write something')){
-    return 'draft_post';
-  }
+  let p=(el.placeholder||'').toLowerCase();
+  if(p.includes("what's on your mind"))return 'draft_post';
   if(p==='aa'||p.includes('message')){
-    let nameEls=[...document.querySelectorAll('div,span,b,strong')].filter(e=>{
-      let r=e.getBoundingClientRect();
-      return e.children.length===0&&r.top>55&&r.top<140&&
-             e.textContent.trim().length>=2&&e.textContent.trim().length<=40;
-    });
-    return 'draft_chat_'+(nameEls.length?nameEls[0].textContent.trim():'unknown');
+    let name=currentChatName();
+    return name?'draft_chat_'+name:null;
   }
   return null;
 }
-function getText(el){
-  return el.isContentEditable?el.innerText:(el.value||'');
-}
+function getText(el){return el.isContentEditable?el.innerText:(el.value||'');}
 function setText(el,text){
-  if(el.isContentEditable){
-    el.innerText=text;
-  }else{
+  if(el.isContentEditable)el.innerText=text;
+  else{
     let setter=Object.getOwnPropertyDescriptor(
-      el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value'
-    ).set;
+      el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set;
     setter.call(el,text);
   }
   el.dispatchEvent(new Event('input',{bubbles:true}));
 }
-
 setInterval(()=>{
   document.querySelectorAll('textarea,input,[contenteditable="true"]').forEach(el=>{
     if(el.offsetParent===null)return;
     let key=draftKeyFor(el);
     if(!key)return;
-
-    // খালি থাকলে আগের লেখা ফেরত আনো
     if(!el.dataset.draftRestored){
       el.dataset.draftRestored='1';
       let saved=localStorage.getItem(key);
-      if(saved&&!getText(el).trim()){
-        setText(el,saved);
-      }
+      if(saved&&!getText(el).trim())setText(el,saved);
     }
-
-    // লিখলেই সেভ করো
     if(!el.dataset.draftListening){
       el.dataset.draftListening='1';
       el.addEventListener('input',()=>{
@@ -6920,36 +6850,20 @@ setInterval(()=>{
   });
 },600);
 
-// পোস্ট বাটনে চাপ দিলে পোস্টের Draft মুছে ফেলো
-document.addEventListener('click',e=>{
-  let btn=e.target.closest('button,div');
-  if(btn&&['Post','পোস্ট'].includes(btn.textContent.trim())){
-    setTimeout(()=>localStorage.removeItem('draft_post'),1000);
-  }
-},true);
-</script>
-<script>
-// Link Check + Voice Speed + Keyword Alert (No Emoji)
-
 function isSuspiciousLink(url){
   let u=url.toLowerCase();
-  let badWords=['free','prize','winner','gift','bonus','login-verify','verify-account','password','otp','bkash-free','nagad-free','facebok','faceboook','gogle','youtubee','whatsapp-free'];
-  let shorteners=['bit.ly','tinyurl','t.co/','cutt.ly','rb.gy','shorturl'];
-  let badEndings=['.xyz','.top','.click','.loan','.win','.buzz'];
-  if(/https?:\/\/\d+\.\d+\.\d+\.\d+/.test(u))return true;
-  if(shorteners.some(s=>u.includes(s)))return true;
-  if(badEndings.some(s=>u.includes(s)))return true;
-  if(badWords.some(s=>u.includes(s)))return true;
-  return false;
+  let bad=['free','prize','winner','gift','bonus','login-verify','verify-account','otp','bkash-free','nagad-free','facebok','faceboook','gogle'];
+  let short=['bit.ly','tinyurl','cutt.ly','rb.gy','shorturl'];
+  let ends=['.xyz','.top','.click','.loan','.win','.buzz'];
+  return /https?:\/\/\d+\.\d+\.\d+\.\d+/.test(u)||
+         short.some(s=>u.includes(s))||ends.some(s=>u.includes(s))||bad.some(s=>u.includes(s));
 }
 setInterval(()=>{
   document.querySelectorAll('a[href]').forEach(a=>{
     if(a.dataset.linkChecked)return;
     a.dataset.linkChecked='1';
     if(isSuspiciousLink(a.href)){
-      a.style.outline='2px solid #e41e3f';
-      a.style.borderRadius='6px';
-      a.style.padding='2px 4px';
+      a.style.outline='2px solid #e41e3f';a.style.borderRadius='6px';
       let warn=document.createElement('span');
       warn.textContent=' [সন্দেহজনক লিংক]';
       warn.style.cssText='color:#e41e3f;font-size:12px;font-weight:bold';
@@ -6960,52 +6874,22 @@ setInterval(()=>{
 document.addEventListener('click',e=>{
   let a=e.target.closest('a[href]');
   if(a&&isSuspiciousLink(a.href)){
-    let ok=confirm('সাবধান!\n\nএই লিংকটা সন্দেহজনক মনে হচ্ছে:\n'+a.href+'\n\nএমন লিংকে ঢুকে পাসওয়ার্ড বা OTP দিলে অ্যাকাউন্ট চুরি হতে পারে।\n\nতবুও ঢুকবা?');
-    if(!ok){e.preventDefault();e.stopPropagation();}
+    if(!confirm('সাবধান! এই লিংকটা সন্দেহজনক:\n'+a.href+'\n\nতবুও ঢুকবা?')){
+      e.preventDefault();e.stopPropagation();
+    }
   }
 },true);
 
 let voiceSpeed=parseFloat(localStorage.getItem('voiceSpeed')||'1');
-let speedBtn=document.createElement('button');
-speedBtn.style.cssText='position:fixed;right:12px;bottom:82px;z-index:10006;height:44px;padding:0 14px;border:none;border-radius:22px;background:#242526;color:#fff;font-size:15px;font-weight:bold;box-shadow:0 2px 10px rgba(0,0,0,.5);cursor:pointer;display:flex;align-items:center;gap:6px';
-function updateSpeedBtn(){
-  speedBtn.innerHTML=
-    '<svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="2"/><rect x="17" y="14" width="4" height="6" rx="2"/><path d="M19 20a3 3 0 0 1-3 2h-2"/></svg>'+
-    '<span>'+voiceSpeed+'x</span>';
-}
-updateSpeedBtn();
-document.body.appendChild(speedBtn);
-speedBtn.onclick=()=>{
-  let speeds=[1,1.25,1.5,2,0.75];
-  voiceSpeed=speeds[(speeds.indexOf(voiceSpeed)+1)%speeds.length];
-  localStorage.setItem('voiceSpeed',voiceSpeed);
-  updateSpeedBtn();
-  document.querySelectorAll('audio,video').forEach(m=>m.playbackRate=voiceSpeed);
-  if(navigator.vibrate)navigator.vibrate(30);
-};
 setInterval(()=>{
   document.querySelectorAll('audio,video').forEach(m=>{
     if(m.playbackRate!==voiceSpeed)m.playbackRate=voiceSpeed;
   });
 },1000);
 
-let alertBtn=document.createElement('button');
-alertBtn.innerHTML='<svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>';
-alertBtn.style.cssText='position:fixed;left:12px;bottom:134px;z-index:10006;width:44px;height:44px;border:none;border-radius:50%;background:#242526;box-shadow:0 2px 10px rgba(0,0,0,.5);cursor:pointer;display:flex;align-items:center;justify-content:center';
-document.body.appendChild(alertBtn);
-alertBtn.onclick=()=>{
-  let current=localStorage.getItem('alertKeywords')||'';
-  let words=prompt('কোন শব্দগুলা এলে জানাবো?\nকমা দিয়ে আলাদা করে লেখো।\nযেমন: জরুরি, টাকা, বাসায় আসো',current);
-  if(words!==null){
-    localStorage.setItem('alertKeywords',words);
-    alert(words.trim()?'ঠিক আছে, এই শব্দগুলা এলে জানাবো:\n'+words:'সতর্কবার্তা বন্ধ করা হইছে');
-  }
-};
-let seenTexts=new Set();
-let firstScan=true;
+let seenTexts=new Set(),firstScan=true;
 setInterval(()=>{
-  let words=(localStorage.getItem('alertKeywords')||'')
-    .split(',').map(w=>w.trim().toLowerCase()).filter(Boolean);
+  let words=(localStorage.getItem('alertKeywords')||'').split(',').map(w=>w.trim().toLowerCase()).filter(Boolean);
   if(!words.length)return;
   document.querySelectorAll('div,span,p').forEach(el=>{
     if(el.children.length!==0)return;
@@ -7015,43 +6899,29 @@ setInterval(()=>{
     if(firstScan)return;
     let hit=words.find(w=>text.toLowerCase().includes(w));
     if(hit){
-      el.style.outline='2px solid #f5c33b';
-      el.style.borderRadius='8px';
+      el.style.outline='2px solid #f5c33b';el.style.borderRadius='8px';
       if(navigator.vibrate)navigator.vibrate([100,50,100]);
       alert('সতর্কবার্তা!\n\n"'+hit+'" শব্দটা এসেছে:\n'+text);
     }
   });
   firstScan=false;
 },1500);
-</script>
- <script>
-// 13-18 All In One (Short Version)
-function dbGet(k){try{return JSON.parse(localStorage.getItem(k)||'[]');}catch(e){return[];}}
-function dbSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){alert('জায়গা ভরে গেছে');}}
 
 let selectedText='';
 document.addEventListener('selectionchange',()=>{
   let s=window.getSelection().toString().trim();
   if(s)selectedText=s;
 });
-
-// Activity Log ধরা
 document.addEventListener('click',e=>{
   let btn=e.target.closest('button,div');
   if(!btn)return;
   let t=btn.textContent.trim();
-  if(t.length>20)return;
-  if(['Like','Comment','Share','Post','Follow','Add Friend','লাইক','কমেন্ট','শেয়ার','পোস্ট'].some(w=>t===w)){
+  if(['Like','Comment','Share','Follow','Add Friend','লাইক','কমেন্ট','শেয়ার'].includes(t)){
     let list=dbGet('activityLog');
     list.push({action:t,time:new Date().toLocaleString()});
     dbSet('activityLog',list.slice(-100));
   }
-},true);
-
-// পোস্ট ধরলে Memories এ সেভ
-document.addEventListener('click',e=>{
-  let btn=e.target.closest('button,div');
-  if(btn&&['Post','পোস্ট'].includes(btn.textContent.trim())){
+  if(['Post','পোস্ট'].includes(t)){
     let box=[...document.querySelectorAll('textarea,input')].find(el=>
       (el.placeholder||'').includes("What's on your mind")&&el.value.trim());
     if(box){
@@ -7059,10 +6929,9 @@ document.addEventListener('click',e=>{
       list.push({text:box.value.trim(),date:new Date().toISOString().slice(0,10)});
       dbSet('myMemories',list);
     }
+    setTimeout(()=>localStorage.removeItem('draft_post'),1000);
   }
 },true);
-
-// Close Friends এর নামে সবুজ দাগ
 setInterval(()=>{
   let list=dbGet('closeFriends');
   if(!list.length)return;
@@ -7076,70 +6945,99 @@ setInterval(()=>{
   });
 },900);
 
-let allBtn=document.createElement('button');
-allBtn.innerHTML='<svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
-allBtn.style.cssText='position:fixed;right:12px;bottom:134px;z-index:10006;width:46px;height:46px;border:none;border-radius:50%;background:#1877f2;box-shadow:0 2px 10px rgba(0,0,0,.5);cursor:pointer;display:flex;align-items:center;justify-content:center';
-document.body.appendChild(allBtn);
+function openToolsMenu(){
+  let choice=prompt('কোনটা করবা? নম্বর লেখো:\n1 = এই চ্যাটটা গোপন করো\n2 = গোপন চ্যাট দেখাও / ফেরত আনো\n3 = সময় ঠিক করে মেসেজ পাঠাও\n4 = ব্যাকআপ নাও\n5 = ব্যাকআপ ফেরত আনো\n6 = PIN বদলাও');
+  if(!choice)return;
+  if(choice==='1'){
+    let name=currentChatName();
+    if(!name){alert('আগে যার চ্যাট গোপন করবা, তার চ্যাটে ঢোকো');return;}
+    if(!checkPIN())return;
+    let list=hiddenChats();
+    if(!list.includes(name))list.push(name);
+    saveHidden(list);
+    alert(name+' এর চ্যাট গোপন হইছে');
+  }else if(choice==='2'){
+    if(!checkPIN())return;
+    let list=hiddenChats();
+    if(!list.length){alert('কোনো গোপন চ্যাট নাই');return;}
+    showHidden=true;
+    alert('গোপন চ্যাটগুলা এখন দেখা যাবে:\n'+list.join('\n'));
+    let back=prompt('কাউকে ফেরত আনতে চাইলে নাম হুবহু লেখো, না চাইলে খালি রাখো:');
+    if(back){saveHidden(list.filter(n=>n!==back.trim()));alert(back+' ফেরত আনা হইছে');}
+  }else if(choice==='3'){
+    let name=currentChatName();
+    if(!name){alert('আগে যাকে পাঠাবা তার চ্যাটে ঢোকো');return;}
+    let text=prompt(name+' কে কী মেসেজ পাঠাবা?');
+    if(!text)return;
+    let mins=parseFloat(prompt('কত মিনিট পরে পাঠাবা? (যেমন 30)'));
+    if(!mins||mins<=0){alert('ঠিকমতো মিনিট লেখো');return;}
+    let jobs=dbGet('scheduledMsgs');
+    jobs.push({chat:name,text:text,time:Date.now()+mins*60000});
+    dbSet('scheduledMsgs',jobs);
+    alert(mins+' মিনিট পরে '+name+' কে পাঠানো হবে। অ্যাপ খোলা রাখবা।');
+  }else if(choice==='4'){
+    let data={};
+    for(let i=0;i<localStorage.length;i++){let k=localStorage.key(i);data[k]=localStorage.getItem(k);}
+    let json=JSON.stringify(data);
+    if(navigator.clipboard)navigator.clipboard.writeText(json);
+    let a=document.createElement('a');
+    a.href='data:application/json;charset=utf-8,[STRIPPED]
+    a.download='connectbd-backup.json';a.click();
+    alert('ব্যাকআপ ডাউনলোড হইছে, কপিও হইছে');
+  }else if(choice==='5'){
+    let input=document.createElement('input');
+    input.type='file';input.accept='.json,application/json';
+    input.onchange=()=>{
+      let file=input.files[0];
+      if(!file)return;
+      let reader=new FileReader();
+      reader.onload=()=>{
+        try{
+          let data=JSON.parse(reader.result);
+          Object.keys(data).forEach(k=>localStorage.setItem(k,data[k]));
+          alert('ব্যাকআপ ফেরত আনা হইছে');location.reload();
+        }catch(e){alert('এই ফাইলটা ঠিক ব্যাকআপ ফাইল না');}
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  }else if(choice==='6'){
+    if(!checkPIN())return;
+    let p=prompt('নতুন PIN লেখো (কমপক্ষে ৪ সংখ্যা):');
+    if(p&&p.length>=4){localStorage.setItem('secretPIN',btoa(p));alert('PIN বদলানো হইছে');}
+  }
+}
 
-allBtn.onclick=()=>{
-  let choice=prompt(
-    'কোনটা খুলবা? নম্বর লেখো:\n'+
-    '13 = Close Friends\n'+
-    '14 = Memories\n'+
-    '15 = Story Highlights\n'+
-    '16 = Saved\n'+
-    '17 = Activity Log\n'+
-    '18 = Archive'
-  );
+function open1318Menu(){
+  let choice=prompt('কোনটা খুলবা? নম্বর লেখো:\n13 = Close Friends\n14 = Memories\n15 = Story Highlights\n16 = Saved\n17 = Activity Log\n18 = Archive');
   if(!choice)return;
   choice=choice.trim();
-
   if(choice==='13'){
     let list=dbGet('closeFriends');
     let action=prompt('Close Friends:\n'+(list.length?list.join('\n'):'এখনো কেউ নাই')+'\n\n1 = নাম যোগ করো\n2 = নাম বাদ দাও');
     if(action==='1'){
       let name=prompt('কার নাম যোগ করবা?');
-      if(name&&name.trim()&&!list.includes(name.trim())){
-        list.push(name.trim());dbSet('closeFriends',list);
-        alert(name.trim()+' যোগ হইছে');
-      }
+      if(name&&name.trim()&&!list.includes(name.trim())){list.push(name.trim());dbSet('closeFriends',list);alert(name.trim()+' যোগ হইছে');}
     }else if(action==='2'){
       let name=prompt('কার নাম বাদ দিবা? হুবহু লেখো');
       if(name){dbSet('closeFriends',list.filter(n=>n!==name.trim()));alert('বাদ দেওয়া হইছে');}
     }
-  }
-
-  else if(choice==='14'){
-    let list=dbGet('myMemories');
-    let today=new Date();
-    let todays=list.filter(m=>{
-      let d=new Date(m.date);
-      return d.getDate()===today.getDate()&&d.getMonth()===today.getMonth()&&d.getFullYear()<today.getFullYear();
-    });
-    let action=prompt(
-      'আজকের Memories: '+(todays.length?'\n'+todays.map(m=>m.date+' : '+m.text).join('\n'):'নাই')+
-      '\n\nসব পোস্ট: '+list.length+'টা'+
-      '\n\n1 = পুরানো পোস্ট যোগ করো\n2 = সব পোস্ট দেখো'
-    );
+  }else if(choice==='14'){
+    let list=dbGet('myMemories'),today=new Date();
+    let todays=list.filter(m=>{let d=new Date(m.date);return d.getDate()===today.getDate()&&d.getMonth()===today.getMonth()&&d.getFullYear()<today.getFullYear();});
+    let action=prompt('আজকের Memories: '+(todays.length?'\n'+todays.map(m=>m.date+' : '+m.text).join('\n'):'নাই')+'\n\nসব পোস্ট: '+list.length+'টা\n\n1 = পুরানো পোস্ট যোগ করো\n2 = সব পোস্ট দেখো');
     if(action==='1'){
       let text=prompt('পুরানো পোস্টের লেখা লেখো:');
       if(!text)return;
-      let date=prompt('তারিখ লেখো (বছর-মাস-দিন), যেমন: '+(today.getFullYear()-1)+'-12-28');
+      let date=prompt('তারিখ (বছর-মাস-দিন), যেমন: '+(today.getFullYear()-1)+'-12-28');
       if(!date)return;
-      list.push({text:text,date:date});
-      dbSet('myMemories',list);
-      alert('যোগ হইছে');
+      list.push({text:text,date:date});dbSet('myMemories',list);alert('যোগ হইছে');
     }else if(action==='2'){
       alert(list.length?list.map(m=>m.date+' : '+m.text).join('\n\n'):'কোনো পোস্ট সেভ নাই');
     }
-  }
-
-  else if(choice==='15'){
+  }else if(choice==='15'){
     let list=dbGet('storyHighlights');
-    let action=prompt(
-      'Story Highlights:\n'+(list.length?list.map((h,i)=>(i+1)+'. '+h.title+' ('+h.images.length+'টা ছবি)').join('\n'):'এখনো নাই')+
-      '\n\n1 = নতুন Highlight বানাও\n2 = Highlight দেখো (নম্বর লিখতে হবে)'
-    );
+    let action=prompt('Story Highlights:\n'+(list.length?list.map((h,i)=>(i+1)+'. '+h.title+' ('+h.images.length+'টা ছবি)').join('\n'):'এখনো নাই')+'\n\n1 = নতুন Highlight বানাও\n2 = Highlight দেখো');
     if(action==='1'){
       let title=prompt('Highlight এর নাম লেখো:');
       if(!title)return;
@@ -7154,8 +7052,7 @@ allBtn.onclick=()=>{
             images.push(reader.result);done++;
             if(done===files.length){
               let l=dbGet('storyHighlights');
-              l.push({title:title,images:images});
-              dbSet('storyHighlights',l);
+              l.push({title:title,images:images});dbSet('storyHighlights',l);
               alert(title+' Highlight বানানো হইছে');
             }
           };
@@ -7171,58 +7068,33 @@ allBtn.onclick=()=>{
       img.src=h.images[0];
       img.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:10011;cursor:pointer';
       let idx=0;
-      img.onclick=()=>{
-        idx++;
-        if(idx>=h.images.length)img.remove();
-        else img.src=h.images[idx];
-      };
+      img.onclick=()=>{idx++;if(idx>=h.images.length)img.remove();else img.src=h.images[idx];};
       document.body.appendChild(img);
-      alert('ছবিতে চাপ দিলে পরেরটা আসবে, শেষ হলে বন্ধ হবে');
     }
-  }
-
-  else if(choice==='16'){
+  }else if(choice==='16'){
     let list=dbGet('savedItems');
-    let action=prompt(
-      'Saved: '+list.length+'টা'+
-      '\n\n1 = নতুন সেভ করো\n2 = সব দেখো'
-    );
+    let action=prompt('Saved: '+list.length+'টা\n\n1 = নতুন সেভ করো\n2 = সব দেখো');
     if(action==='1'){
       let text=prompt('কী সেভ করবা?',selectedText||'');
       if(!text)return;
       let collection=prompt('ফোল্ডারের নাম লেখো:','সাধারণ')||'সাধারণ';
-      list.push({id:Date.now(),text:text,collection:collection});
-      dbSet('savedItems',list);
+      list.push({id:Date.now(),text:text,collection:collection});dbSet('savedItems',list);
       alert(collection+' ফোল্ডারে সেভ হইছে');
     }else if(action==='2'){
       alert(list.length?list.map(i=>'['+i.collection+'] '+i.text).join('\n\n'):'কিছু সেভ করা নাই');
     }
-  }
-
-  else if(choice==='17'){
+  }else if(choice==='17'){
     let list=dbGet('activityLog');
-    let action=prompt(
-      'Activity Log: '+list.length+'টা কাজ'+
-      '\n\n1 = সব দেখো\n2 = সব মুছো'
-    );
-    if(action==='1'){
-      alert(list.length?list.slice().reverse().map(a=>a.time+' : '+a.action).join('\n'):'এখনো কোনো কাজ ধরা পড়ে নাই। লাইক, কমেন্ট, পোস্ট করলেই এখানে আসবে।');
-    }else if(action==='2'){
-      if(confirm('সব Activity মুছে ফেলবা?')){dbSet('activityLog',[]);alert('মোছা হইছে');}
-    }
-  }
-
-  else if(choice==='18'){
+    let action=prompt('Activity Log: '+list.length+'টা কাজ\n\n1 = সব দেখো\n2 = সব মুছো');
+    if(action==='1')alert(list.length?list.slice().reverse().map(a=>a.time+' : '+a.action).join('\n'):'এখনো কোনো কাজ ধরা পড়ে নাই');
+    else if(action==='2'&&confirm('সব Activity মুছে ফেলবা?')){dbSet('activityLog',[]);alert('মোছা হইছে');}
+  }else if(choice==='18'){
     let list=dbGet('archivedItems');
-    let action=prompt(
-      'Archive: '+list.length+'টা'+
-      '\n\n1 = Archive এ রাখো\n2 = সব দেখো\n3 = ফেরত আনো'
-    );
+    let action=prompt('Archive: '+list.length+'টা\n\n1 = Archive এ রাখো\n2 = সব দেখো\n3 = ফেরত আনো');
     if(action==='1'){
       let text=prompt('কী লুকিয়ে রাখবা?',selectedText||'');
       if(!text)return;
-      list.push({id:Date.now(),text:text});
-      dbSet('archivedItems',list);
+      list.push({id:Date.now(),text:text});dbSet('archivedItems',list);
       alert('Archive এ রাখা হইছে');
     }else if(action==='2'){
       alert(list.length?list.map((i,n)=>(n+1)+'. '+i.text).join('\n\n'):'Archive এ কিছু নাই');
@@ -7235,161 +7107,92 @@ allBtn.onclick=()=>{
       dbSet('archivedItems',list.filter(i=>i.id!==item.id));
       alert('ফেরত আনা হইছে, লেখাটা কপিও হইছে');
     }
-  }
-
-  else{
-    alert('13 থেকে 18 এর মধ্যে একটা নম্বর লেখো');
-  }
-};
-</script>
-<script>
-// Move All Floating Buttons Inside Settings
-let settingsPanel=null;
-let collectedBtns=[];
-
-function btnLabel(btn){
-  let html=btn.innerHTML;
-  if(html.includes('M18 8'))return 'শব্দ সতর্কবার্তা';
-  if(html.includes('M4 14'))return 'ভয়েসের গতি';
-  if(html.includes('M4 6h16'))return 'Close Friends থেকে Archive';
-  if(btn.textContent.includes('x')&&html.includes('svg'))return 'ভয়েসের গতি';
-  if(html.includes('<rect x="4"')||html.includes('<rect x="3"'))return 'টুলস';
-  return 'অন্যান্য সুবিধা';
+  }else alert('13 থেকে 18 এর মধ্যে একটা নম্বর লেখো');
 }
 
-function collectFloatingBtns(){
-  if(collectedBtns.length)return collectedBtns;
-  let btns=[...document.querySelectorAll('button')].filter(btn=>{
-    let s=getComputedStyle(btn);
-    let r=btn.getBoundingClientRect();
-    let isFloating=s.position==='fixed'&&parseInt(s.zIndex||'0')>=10005;
-    let isTopBell=r.top>=0&&r.top<90&&r.left>innerWidth*0.35&&r.left<innerWidth*0.65&&
-                  btn.innerHTML.includes('M18 8');
-    return isFloating||isTopBell;
+let topGridBtn=document.createElement('button');
+topGridBtn.innerHTML='<svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:#fff"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>';
+topGridBtn.style.cssText='position:fixed;width:42px;height:42px;border:none;border-radius:50%;background:#1877f2;z-index:10007;display:none;align-items:center;justify-content:center;cursor:pointer;margin:0;padding:0';
+topGridBtn.onclick=open1318Menu;
+document.body.appendChild(topGridBtn);
+
+let toolsPanel=null;
+function panelItem(iconHTML,label,onclick){
+  let wrap=document.createElement('div');
+  wrap.style.cssText='background:#18191a;border-radius:12px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;cursor:pointer';
+  let circle=document.createElement('div');
+  circle.innerHTML=iconHTML;
+  circle.style.cssText='width:46px;height:46px;border-radius:50%;background:#3a3b3c;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;pointer-events:none';
+  wrap.appendChild(circle);
+  let text=document.createElement('span');
+  text.textContent=label;
+  text.style.cssText='font-size:13px;color:#e4e6eb;pointer-events:none';
+  wrap.appendChild(text);
+  wrap.onclick=onclick;
+  return {wrap:wrap,circle:circle};
+}
+function buildPanel(heading){
+  if(toolsPanel&&document.body.contains(toolsPanel))return;
+  toolsPanel=document.createElement('div');
+  toolsPanel.style.cssText='background:#242526;border-radius:14px;padding:14px;margin:12px;color:#fff;font-family:sans-serif';
+  toolsPanel.innerHTML='<b style="font-size:17px">ConnectBD সুবিধা</b>';
+  let grid=document.createElement('div');
+  grid.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px';
+  let wrenchSvg='<svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linejoin:round"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg>';
+  let bellSvg='<svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>';
+  let menuSvg='<svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+  grid.appendChild(panelItem(wrenchSvg,'অন্যান্য সুবিধা',openToolsMenu).wrap);
+  let speedItem=panelItem(voiceSpeed+'x','ভয়েসের গতি',()=>{
+    let speeds=[1,1.25,1.5,2,0.75];
+    voiceSpeed=speeds[(speeds.indexOf(voiceSpeed)+1)%speeds.length];
+    localStorage.setItem('voiceSpeed',voiceSpeed);
+    speedItem.circle.textContent=voiceSpeed+'x';
+    document.querySelectorAll('audio,video').forEach(m=>m.playbackRate=voiceSpeed);
+    if(navigator.vibrate)navigator.vibrate(30);
   });
-  collectedBtns=btns;
-  return btns;
-}
-
-function settingsHeading(){
-  let els=[...document.querySelectorAll('div,span,h1,h2,b,strong')].filter(el=>{
-    let r=el.getBoundingClientRect();
-    let t=el.textContent.trim();
-    return el.children.length===0&&r.top>=0&&r.top<180&&
-           ['Settings','সেটিংস','Menu','মেনু'].includes(t);
-  });
-  return els[0]||null;
-}
-function isSettingsScreen(){
-  if(settingsHeading())return true;
-  let text=document.body.innerText||'';
-  return (text.includes('Log out')||text.includes('লগ আউট'))&&
-         (text.includes('Settings')||text.includes('সেটিংস'));
-}
-
-setInterval(()=>{
-  let btns=collectFloatingBtns();
-  if(!btns.length)return;
-
-  if(!isSettingsScreen()){
-    if(settingsPanel)settingsPanel.style.display='none';
-    btns.forEach(btn=>{
-      if(!settingsPanel||!settingsPanel.contains(btn))btn.style.display='none';
-    });
-    return;
-  }
-
-  if(!settingsPanel||!document.body.contains(settingsPanel)){
-    settingsPanel=document.createElement('div');
-    settingsPanel.id='connectbdToolsPanel';
-    settingsPanel.style.cssText='background:#242526;border-radius:14px;padding:14px;margin:12px;color:#fff;font-family:sans-serif';
-    settingsPanel.innerHTML='<b style="font-size:17px">ConnectBD সুবিধা</b><div id="toolsGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"></div>';
-
-    let heading=settingsHeading();
-    if(heading&&heading.parentElement){
-      heading.parentElement.after(settingsPanel);
-    }else{
-      document.body.appendChild(settingsPanel);
-      settingsPanel.style.cssText+=';position:fixed;left:0;right:0;top:90px;z-index:10008;max-height:70vh;overflow:auto';
+  grid.appendChild(speedItem.wrap);
+  grid.appendChild(panelItem(bellSvg,'শব্দ সতর্কবার্তা',()=>{
+    let current=localStorage.getItem('alertKeywords')||'';
+    let words=prompt('কোন শব্দগুলা এলে জানাবো?\nকমা দিয়ে আলাদা করে লেখো।\nযেমন: জরুরি, টাকা, বাসায় আসো',current);
+    if(words!==null){
+      localStorage.setItem('alertKeywords',words);
+      alert(words.trim()?'ঠিক আছে, এই শব্দগুলা এলে জানাবো:\n'+words:'সতর্কবার্তা বন্ধ করা হইছে');
     }
-
-    let grid=settingsPanel.querySelector('#toolsGrid');
-    btns.forEach(btn=>{
-      let wrap=document.createElement('div');
-      wrap.style.cssText='background:#18191a;border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center';
-      btn.style.position='static';
-      btn.style.display='flex';
-      btn.style.margin='0';
-      wrap.appendChild(btn);
-      let label=document.createElement('span');
-      label.textContent=btnLabel(btn);
-      label.style.cssText='font-size:13px;color:#e4e6eb';
-      wrap.appendChild(label);
-      grid.appendChild(wrap);
-    });
-  }
-  settingsPanel.style.display='block';
-  btns.forEach(btn=>btn.style.display='flex');
-},600);
-</script>
- <script>
-// Move Grid Button To Top Beside Logo
-let gridBtnEl=null;
-
-function findGridBtn(){
-  if(gridBtnEl&&document.body.contains(gridBtnEl))return gridBtnEl;
-  let candidates=[...document.querySelectorAll('button,div')].filter(el=>{
-    let r=el.getBoundingClientRect();
-    let svg=el.querySelector('svg');
-    if(!svg)return false;
-    let rects=svg.querySelectorAll('rect');
-    return rects.length>=4&&r.width>=36&&r.width<=64&&r.height>=36&&r.height<=64&&
-           !el.textContent.trim();
-  });
-  candidates.sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
-  gridBtnEl=candidates[candidates.length-1]||null;
-  return gridBtnEl;
+  }).wrap);
+  let menuItem=panelItem(menuSvg,'Close Friends থেকে Archive',open1318Menu);
+  menuItem.circle.style.background='#1877f2';
+  grid.appendChild(menuItem.wrap);
+  toolsPanel.appendChild(grid);
+  heading.parentElement.after(toolsPanel);
 }
 
-function isHomeNow(){
-  return [...document.querySelectorAll('input,textarea')].some(el=>
-    (el.placeholder||'').includes("What's on your mind")&&el.offsetParent!==null
-  );
-}
-
+let lastScreen='';
 setInterval(()=>{
-  let btn=findGridBtn();
-  if(!btn)return;
-
-  if(!isHomeNow()){
-    btn.style.display='none';
-    return;
+  let isHome=[...document.querySelectorAll('input,textarea')].some(el=>
+    (el.placeholder||'').includes("What's on your mind")&&el.offsetParent!==null);
+  let menuHeading=[...document.querySelectorAll('div,span,h1,h2')].find(el=>{
+    let r=el.getBoundingClientRect();
+    return el.children.length===0&&r.top<180&&['Menu','মেনু'].includes(el.textContent.trim());
+  });
+  let screen=isHome?'home':(menuHeading?'menu':'other');
+  if(screen===lastScreen)return;
+  lastScreen=screen;
+  if(screen==='home'){
+    let logo=[...document.querySelectorAll('div,span,h1,h2,b,strong')].find(el=>
+      el.textContent.trim()==='ConnectBD'&&el.getBoundingClientRect().top<100);
+    if(logo){
+      let lr=logo.getBoundingClientRect();
+      if(lr.width>innerWidth*0.52){logo.style.fontSize='25px';lr=logo.getBoundingClientRect();}
+      topGridBtn.style.left=(lr.right+6)+'px';
+      topGridBtn.style.top=(lr.top+(lr.height-42)/2)+'px';
+    }
+    topGridBtn.style.display='flex';
+  }else{
+    topGridBtn.style.display='none';
   }
-
-  let logo=[...document.querySelectorAll('div,span,h1,h2,b,strong')].find(el=>
-    el.textContent.trim()==='ConnectBD'&&el.getBoundingClientRect().top<100
-  );
-  if(!logo)return;
-  let lr=logo.getBoundingClientRect();
-  if(lr.width>innerWidth*0.52){
-    logo.style.fontSize='25px';
-    lr=logo.getBoundingClientRect();
-  }
-
-  btn.style.position='fixed';
-  btn.style.left=(lr.right+6)+'px';
-  btn.style.top=(lr.top+(lr.height-42)/2)+'px';
-  btn.style.right='auto';
-  btn.style.bottom='auto';
-  btn.style.width='42px';
-  btn.style.height='42px';
-  btn.style.minWidth='42px';
-  btn.style.zIndex='10007';
-  btn.style.display='flex';
-  btn.style.alignItems='center';
-  btn.style.justifyContent='center';
-  btn.style.margin='0';
-},250);
+  if(screen==='menu')buildPanel(menuHeading);
+  if(toolsPanel)toolsPanel.style.display=(screen==='menu')?'block':'none';
+},400);
 </script>
 </body>
 </html>
