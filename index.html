@@ -6981,7 +6981,7 @@ function openToolsMenu(){
     let json=JSON.stringify(data);
     if(navigator.clipboard)navigator.clipboard.writeText(json);
     let a=document.createElement('a');
-    a.href='data:application/json;charset=utf-8,'+encodeURIComponent(json);
+    a.href='data:application/json;charset=utf-8,[STRIPPED]
     a.download='connectbd-backup.json';a.click();
     alert('ব্যাকআপ ডাউনলোড হইছে, কপিও হইছে');
   }else if(choice==='5'){
@@ -7397,18 +7397,30 @@ document.addEventListener('click',e=>{
     location.href='profile.php?id='+number;
   }
 },true);
+// সার্চে কোড বসালে ইউজার আসবে, কিন্তু নাম্বার দেখা যাবে না
+let codeConverting=false;
 document.addEventListener('input',e=>{
+  if(codeConverting)return;
   let el=e.target;
   if(!el.value)return;
   let match=el.value.match(/CBD-[A-Z0-9]{6}/i);
   if(!match)return;
+  let codeText=el.value;
   let found=getCodeMap().find(m=>m.code===match[0].toUpperCase());
-  if(found){
-    let setter=Object.getOwnPropertyDescriptor(
-      el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set;
-    setter.call(el,found.number);
-    el.dispatchEvent(new Event('input',{bubbles:true}));
-  }
+  if(!found)return;
+  let setter=Object.getOwnPropertyDescriptor(
+    el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set;
+  codeConverting=true;
+  el.style.color='transparent';
+  el.style.caretColor='transparent';
+  setter.call(el,found.number);
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+  setTimeout(()=>{
+    setter.call(el,codeText);
+    el.style.color='';
+    el.style.caretColor='';
+    codeConverting=false;
+  },700);
 },true);
 if(navigator.clipboard&&navigator.clipboard.writeText){
   let originalCopy=navigator.clipboard.writeText.bind(navigator.clipboard);
