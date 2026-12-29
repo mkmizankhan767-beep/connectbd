@@ -6981,7 +6981,7 @@ function openToolsMenu(){
     let json=JSON.stringify(data);
     if(navigator.clipboard)navigator.clipboard.writeText(json);
     let a=document.createElement('a');
-    a.href='data:application/json;charset=utf-8,[STRIPPED]
+    a.href='data:application/json;charset=utf-8,'+encodeURIComponent(json);
     a.download='connectbd-backup.json';a.click();
     alert('ব্যাকআপ ডাউনলোড হইছে, কপিও হইছে');
   }else if(choice==='5'){
@@ -7007,7 +7007,7 @@ function openToolsMenu(){
     if(p&&p.length>=4){localStorage.setItem('secretPIN',btoa(p));alert('PIN বদলানো হইছে');}
   }
 }
-
+</script>
 <script>
 function open1318Menu(){
   let choice=prompt('কোনটা খুলবা? নম্বর লেখো:\n13 = Close Friends\n14 = Memories\n15 = Story Highlights\n16 = Saved\n17 = Activity Log\n18 = Archive');
@@ -7207,9 +7207,7 @@ function nightModeOn(){
   let h=new Date().getHours();
   return h>=22||h<6;
 }
-function applyNightMode(){
-  nightOverlay.style.display=nightModeOn()?'block':'none';
-}
+function applyNightMode(){nightOverlay.style.display=nightModeOn()?'block':'none';}
 applyNightMode();
 setInterval(applyNightMode,60000);
 
@@ -7272,9 +7270,8 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('beforeprint',()=>screenshotDetected('প্রিন্ট'));
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){
-    hiddenAt=Date.now();
-  }else if(hiddenAt&&Date.now()-hiddenAt<2500&&currentChatName()){
+  if(document.hidden){hiddenAt=Date.now();}
+  else if(hiddenAt&&Date.now()-hiddenAt<2500&&currentChatName()){
     screenshotDetected('চ্যাট খোলা অবস্থায় স্ক্রিন বদল');
   }
 });
@@ -7326,7 +7323,7 @@ setInterval(()=>{
 },500);
 </script>
 <script>
-// Hide Phone Number + Code Search
+// Profile Link e Number Na, Code Thakbe
 function codeFromNumber(num){
   let clean=num.replace(/\D/g,'');
   if(clean.startsWith('880'))clean=clean.slice(2);
@@ -7342,15 +7339,17 @@ function codeFromNumber(num){
   }
   return 'CBD-'+code;
 }
+function getCodeMap(){
+  try{return JSON.parse(localStorage.getItem('codeMap')||'[]');}catch(e){return [];}
+}
 function rememberCode(num){
   let clean=num.replace(/\D/g,'');
   if(clean.startsWith('880'))clean=clean.slice(2);
   let code=codeFromNumber(clean);
-  let map=dbGet('codeMap');
-  if(!Array.isArray(map))map=[];
+  let map=getCodeMap();
   if(!map.some(m=>m.code===code)){
     map.push({code:code,number:clean});
-    dbSet('codeMap',map);
+    localStorage.setItem('codeMap',JSON.stringify(map));
   }
   return code;
 }
@@ -7376,15 +7375,34 @@ setInterval(()=>{
       el.value=maskText(el.value);
     }
   });
+  document.querySelectorAll('a[href*="profile.php?id="]').forEach(a=>{
+    let match=a.getAttribute('href').match(/profile\.php\?id=(\+?8801\d{9}|01\d{9})/);
+    if(!match)return;
+    let code=rememberCode(match[1]);
+    a.dataset.realNumber=match[1];
+    a.setAttribute('href','profile.php?ref='+code);
+  });
 },400);
+document.addEventListener('click',e=>{
+  let a=e.target.closest('a[href*="profile.php?ref=CBD-"]');
+  if(!a)return;
+  let number=a.dataset.realNumber;
+  if(!number){
+    let code=a.getAttribute('href').match(/CBD-[A-Z0-9]{6}/i);
+    let found=code?getCodeMap().find(m=>m.code===code[0].toUpperCase()):null;
+    if(found)number=found.number;
+  }
+  if(number){
+    e.preventDefault();
+    location.href='profile.php?id='+number;
+  }
+},true);
 document.addEventListener('input',e=>{
   let el=e.target;
   if(!el.value)return;
   let match=el.value.match(/CBD-[A-Z0-9]{6}/i);
   if(!match)return;
-  let code=match[0].toUpperCase();
-  let map=dbGet('codeMap');
-  let found=Array.isArray(map)?map.find(m=>m.code===code):null;
+  let found=getCodeMap().find(m=>m.code===match[0].toUpperCase());
   if(found){
     let setter=Object.getOwnPropertyDescriptor(
       el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set;
