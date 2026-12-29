@@ -7436,5 +7436,21 @@ document.addEventListener('copy',e=>{
   }
 });
 </script>
+<script>
+// Share a song lekha sorano
+setInterval(()=>{
+  document.querySelectorAll('div,button,a,span,p').forEach(el=>{
+    if(el.children.length===0&&el.textContent.trim().startsWith('Share a song')){
+      let target=el;
+      while(target.parentElement&&
+            target.parentElement.textContent.trim()===el.textContent.trim()&&
+            target.parentElement!==document.body){
+        target=target.parentElement;
+      }
+      target.style.display='none';
+    }
+  });
+},400);
+</script>
 </body>
 </html>
